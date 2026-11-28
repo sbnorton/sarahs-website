@@ -8,6 +8,8 @@ interface Env {
 	ACCESS_AUD?: string;
 	/** The only email address allowed to use the admin API (secret). */
 	ADMIN_EMAIL?: string;
+	/** Password that unlocks the shop price list (secret). */
+	SHOP_PASSWORD?: string;
 	/** Set to "true" in .dev.vars only, to skip Access when running `wrangler dev` on localhost. */
 	ADMIN_DEV_BYPASS?: string;
 }

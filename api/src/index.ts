@@ -14,6 +14,17 @@ import { EmailMessage } from 'cloudflare:email';
 import { createMimeMessage } from 'mimetext';
 import { verifyAccessJwt, type AccessIdentity } from './access';
 import { parseContactInput } from './contact';
+import {
+	SHOP_SESSION_COOKIE,
+	createShopSession,
+	listShopItems,
+	parseShopItems,
+	passwordMatches,
+	readCookie,
+	replaceShopItems,
+	sessionCookie,
+	verifyShopSession,
+} from './shop';
 
 export default {
 	async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -60,6 +71,10 @@ export default {
 			return Response.json({ error: 'Method not allowed' }, { status: 405, headers: corsHeaders(allowedOrigin) });
 		}
 
+		if (path === '/shop' || path.startsWith('/shop/')) {
+			return handleShop(request, path, env, allowedOrigin);
+		}
+
 		if (path.startsWith('/admin/')) {
 			return handleAdmin(request, url, path, env, ctx, allowedOrigin);
 		}
@@ -99,6 +114,30 @@ async function handleAdmin(
 }
 
 async function handleAdminRoute(request: Request, path: string, env: Env, origin: string | null): Promise<Response> {
+	if (path === '/admin/shop') {
+		if (request.method === 'GET') {
+			return Response.json({ items: await listShopItems(env.photography_metadata) }, { headers: corsHeaders(origin) });
+		}
+		if (request.method === 'PUT') {
+			let body: unknown;
+			try {
+				body = await request.json();
+			} catch {
+				return Response.json({ error: 'Request body must be valid JSON' }, { status: 400, headers: corsHeaders(origin) });
+			}
+			const items = parseShopItems(body);
+			if (!items) {
+				return Response.json(
+					{ error: 'Each item needs a section, a title (max 120 characters) and a whole-kroner price or none' },
+					{ status: 400, headers: corsHeaders(origin) },
+				);
+			}
+			await replaceShopItems(env.photography_metadata, items);
+			return Response.json({ items }, { headers: corsHeaders(origin) });
+		}
+		return Response.json({ error: 'Method not allowed' }, { status: 405, headers: corsHeaders(origin) });
+	}
+
 	if (path === '/admin/photos') {
 		if (request.method === 'POST') return uploadPhoto(request, env, origin);
 		return Response.json({ error: 'Method not allowed' }, { status: 405, headers: corsHeaders(origin) });
@@ -126,6 +165,52 @@ function photoListCacheKey(hostname: string): Request {
 async function purgePhotoListCache(url: URL): Promise<void> {
 	const apex = url.hostname.replace(/^www\./, '');
 	await Promise.all([apex, `www.${apex}`].map((hostname) => caches.default.delete(photoListCacheKey(hostname))));
+}
+
+async function handleShop(request: Request, path: string, env: Env, origin: string | null): Promise<Response> {
+	const headers = {
+		...corsHeaders(origin),
+		...(origin ? { 'Access-Control-Allow-Credentials': 'true' } : {}),
+		'Cache-Control': 'no-store',
+	};
+	if (request.method === 'OPTIONS') return new Response(null, { headers });
+	if (!env.SHOP_PASSWORD) {
+		return Response.json({ error: 'The shop is not available right now' }, { status: 503, headers });
+	}
+
+	if (path === '/shop' && request.method === 'GET') {
+		if (!(await verifyShopSession(readCookie(request, SHOP_SESSION_COOKIE), env.SHOP_PASSWORD))) {
+			return Response.json({ error: 'Password required' }, { status: 401, headers });
+		}
+		return Response.json({ items: await listShopItems(env.photography_metadata) }, { headers });
+	}
+
+	if (path === '/shop/unlock' && request.method === 'POST') {
+		// Few attempts per minute per IP, so the password can't be guessed by brute force.
+		if (!(await withinRateLimit(env.SHOP_RATE_LIMITER, request, 'shop'))) return tooManyRequests(origin);
+		let password = '';
+		try {
+			const body: unknown = await request.json();
+			if (body && typeof body === 'object' && typeof (body as { password?: unknown }).password === 'string') {
+				password = (body as { password: string }).password;
+			}
+		} catch {
+			// Treated as a wrong password below.
+		}
+		if (!password || password.length > 200 || !(await passwordMatches(password, env.SHOP_PASSWORD))) {
+			return Response.json({ error: 'Wrong password' }, { status: 401, headers });
+		}
+		return Response.json(
+			{ ok: true },
+			{ headers: { ...headers, 'Set-Cookie': sessionCookie(await createShopSession(env.SHOP_PASSWORD)) } },
+		);
+	}
+
+	if (path === '/shop/lock' && request.method === 'POST') {
+		return Response.json({ ok: true }, { headers: { ...headers, 'Set-Cookie': sessionCookie('', 0) } });
+	}
+
+	return Response.json({ error: 'Not found' }, { status: 404, headers });
 }
 
 async function listPhotos(url: URL, env: Env, ctx: ExecutionContext, origin: string | null): Promise<Response> {
@@ -512,7 +597,7 @@ async function photoKey(bucket: R2Bucket, title: string, extension: string): Pro
 function corsHeaders(origin: string | null): HeadersInit {
 	return {
 		...(origin ? { 'Access-Control-Allow-Origin': origin } : {}),
-		'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+		'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
 		'Access-Control-Allow-Headers': 'Content-Type',
 		Vary: 'Origin',
 	};

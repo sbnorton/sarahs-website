@@ -257,7 +257,7 @@ describe('Photography API', () => {
 		});
 
 		expect(response.status).toBe(200);
-		expect(response.headers.get('Access-Control-Allow-Methods')).toBe('GET, POST, PATCH, DELETE, OPTIONS');
+		expect(response.headers.get('Access-Control-Allow-Methods')).toBe('GET, POST, PUT, PATCH, DELETE, OPTIONS');
 		expect(response.headers.get('Access-Control-Allow-Headers')).toBe('Content-Type');
 	});
 
@@ -349,6 +349,84 @@ describe('Photography API', () => {
 		for (let attempt = 0; attempt < 6; attempt++) statuses.push((await send()).status);
 		expect(statuses.slice(0, 5)).toEqual([400, 400, 400, 400, 400]);
 		expect(statuses[5]).toBe(429);
+	});
+
+	describe('shop', () => {
+		beforeAll(async () => {
+			await env.photography_metadata.prepare('DROP TABLE IF EXISTS shop_items').run();
+			await env.photography_metadata
+				.prepare(
+					`CREATE TABLE shop_items (
+						id TEXT PRIMARY KEY, section TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+						price_nok INTEGER, price_note TEXT NOT NULL DEFAULT '', sort_order INTEGER NOT NULL DEFAULT 0,
+						updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+					)`,
+				)
+				.run();
+		});
+
+		const unlock = (password: string, ip = '198.51.100.1') =>
+			SELF.fetch('https://example.com/api/shop/unlock', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
+				body: JSON.stringify({ password }),
+			});
+
+		it('hides the price list until the right password is given', async () => {
+			expect((await SELF.fetch('https://example.com/api/shop')).status).toBe(401);
+			expect((await unlock('wrong')).status).toBe(401);
+
+			const unlocked = await unlock('test-shop-password');
+			expect(unlocked.status).toBe(200);
+			const cookie = unlocked.headers.get('Set-Cookie') ?? '';
+			expect(cookie).toMatch(/^shop_session=\d+\.[\w-]+; Path=\/; Max-Age=2592000; HttpOnly; Secure; SameSite=Strict$/);
+
+			const shop = await SELF.fetch('https://example.com/api/shop', { headers: { Cookie: cookie.split(';')[0] } });
+			expect(shop.status).toBe(200);
+			expect(shop.headers.get('Cache-Control')).toBe('no-store');
+			expect(await shop.json()).toEqual({ items: [] });
+
+			const forged = await SELF.fetch('https://example.com/api/shop', { headers: { Cookie: 'shop_session=9999999999.forged' } });
+			expect(forged.status).toBe(401);
+		});
+
+		it('lets the admin edit the price list', async () => {
+			const put = (body: unknown, headers: Record<string, string> = {}) =>
+				SELF.fetch('https://example.com/api/admin/shop', {
+					method: 'PUT',
+					headers: { 'Content-Type': 'application/json', ...headers },
+					body: JSON.stringify(body),
+				});
+
+			expect((await put({ items: [] })).status).toBe(401);
+			const admin = await adminHeaders();
+			expect((await put({ items: [{ section: 'shoots', title: 'Portrait', priceNok: 12.5, priceNote: '' }] }, admin)).status).toBe(400);
+			expect((await put({ items: [{ section: 'weddings', title: 'X', priceNok: null, priceNote: '' }] }, admin)).status).toBe(400);
+
+			const items = [
+				{ section: 'shoots', title: 'Portrait session', description: '1 hour, 10 edited photos', priceNok: 2500, priceNote: 'from' },
+				{ section: 'prints', title: 'A3 print', description: '', priceNok: 600, priceNote: 'per print' },
+				{ section: 'other', title: 'Drone shots', description: 'Ask me!', priceNok: null, priceNote: '' },
+			];
+			const saved = await put({ items }, admin);
+			expect(saved.status).toBe(200);
+
+			const cookie = ((await unlock('test-shop-password', '198.51.100.2')).headers.get('Set-Cookie') ?? '').split(';')[0];
+			const shop = (await (await SELF.fetch('https://example.com/api/shop', { headers: { Cookie: cookie } })).json()) as {
+				items: { title: string; priceNok: number | null }[];
+			};
+			expect(shop.items.map((item) => [item.title, item.priceNok])).toEqual([
+				['Drone shots', null],
+				['A3 print', 600],
+				['Portrait session', 2500],
+			]);
+		});
+
+		it('rate limits password attempts per IP', async () => {
+			const statuses = [];
+			for (let attempt = 0; attempt < 6; attempt++) statuses.push((await unlock('guess', '198.51.100.99')).status);
+			expect(statuses).toEqual([401, 401, 401, 401, 401, 429]);
+		});
 	});
 
 	describe('Access JWT verification', () => {

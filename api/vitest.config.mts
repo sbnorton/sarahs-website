@@ -12,6 +12,7 @@ export default defineConfig({
 					ACCESS_TEAM_DOMAIN: 'test-team',
 					ACCESS_AUD: 'test-aud',
 					ADMIN_EMAIL: 'admin@example.com',
+					SHOP_PASSWORD: 'test-shop-password',
 				},
 			},
 		}),

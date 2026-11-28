@@ -50,6 +50,7 @@
 	"ratelimits": [
 		{ "name": "CONTACT_RATE_LIMITER", "namespace_id": "4101", "simple": { "limit": 5, "period": 60 } },
 		{ "name": "ADMIN_RATE_LIMITER", "namespace_id": "4102", "simple": { "limit": 60, "period": 60 } },
+		{ "name": "SHOP_RATE_LIMITER", "namespace_id": "4103", "simple": { "limit": 5, "period": 60 } },
 	],
 
 	/**
