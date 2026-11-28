@@ -1,3 +1,5 @@
+import { Mailbox, createMimeMessage } from 'mimetext';
+
 export const MAX_MESSAGE_LENGTH = 2000;
 
 export interface ContactInput {
@@ -45,4 +47,23 @@ export function parseContactInput(body: unknown): ContactValidation {
 	}
 
 	return { valid: true, value };
+}
+
+/** Builds the raw email sent to the site owner. Replying to it goes straight to the visitor. */
+export function buildContactEmail(input: ContactInput, from: string, to: string): string {
+	const message = createMimeMessage();
+	message.setSender(from);
+	message.setRecipient(to);
+	message.setSubject(`Portfolio contact form: ${input.name}`);
+	try {
+		// mimetext only accepts a Mailbox object here; a plain string throws MIMETEXT_INVALID_HEADER_VALUE.
+		message.setHeader('Reply-To', new Mailbox(input.email));
+	} catch {
+		// An address mimetext can't parse still reaches the email body below; just skip Reply-To.
+	}
+	message.addMessage({
+		contentType: 'text/plain',
+		data: `Name: ${input.name}\nEmail: ${input.email}\n\n${input.message}`,
+	});
+	return message.asRaw();
 }
