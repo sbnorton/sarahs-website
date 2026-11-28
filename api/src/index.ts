@@ -16,7 +16,7 @@ import { verifyAccessJwt, type AccessIdentity } from './access';
 import { parseContactInput } from './contact';
 
 export default {
-	async fetch(request: Request, env: Env): Promise<Response> {
+	async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
 		const url = new URL(request.url);
 		const origin = request.headers.get('Origin');
 		const allowedOrigin = origin && allowedOrigins(env).has(origin) ? origin : null;
@@ -46,7 +46,7 @@ export default {
 			if (request.method !== 'GET') {
 				return Response.json({ error: 'Method not allowed' }, { status: 405, headers: corsHeaders(allowedOrigin) });
 			}
-			return listPhotos(url, env, allowedOrigin);
+			return listPhotos(url, env, ctx, allowedOrigin);
 		}
 
 		const photoId = photoIdFromPath(path, '/photos/');
@@ -61,14 +61,21 @@ export default {
 		}
 
 		if (path.startsWith('/admin/')) {
-			return handleAdmin(request, url, path, env, allowedOrigin);
+			return handleAdmin(request, url, path, env, ctx, allowedOrigin);
 		}
 
 		return Response.json({ error: 'Not found' }, { status: 404, headers: corsHeaders(allowedOrigin) });
 	},
 } satisfies ExportedHandler<Env>;
 
-async function handleAdmin(request: Request, url: URL, path: string, env: Env, origin: string | null): Promise<Response> {
+async function handleAdmin(
+	request: Request,
+	url: URL,
+	path: string,
+	env: Env,
+	ctx: ExecutionContext,
+	origin: string | null,
+): Promise<Response> {
 	if (request.method === 'OPTIONS') {
 		return new Response(null, { headers: corsHeaders(origin) });
 	}
@@ -83,6 +90,15 @@ async function handleAdmin(request: Request, url: URL, path: string, env: Env, o
 		return authResponse;
 	}
 
+	// Any successful change to photos clears the cached gallery list in this data center.
+	const response = await handleAdminRoute(request, path, env, origin);
+	if (request.method !== 'GET' && response.ok) {
+		ctx.waitUntil(purgePhotoListCache(url));
+	}
+	return response;
+}
+
+async function handleAdminRoute(request: Request, path: string, env: Env, origin: string | null): Promise<Response> {
 	if (path === '/admin/photos') {
 		if (request.method === 'POST') return uploadPhoto(request, env, origin);
 		return Response.json({ error: 'Method not allowed' }, { status: 405, headers: corsHeaders(origin) });
@@ -98,25 +114,48 @@ async function handleAdmin(request: Request, url: URL, path: string, env: Env, o
 	return Response.json({ error: 'Not found' }, { status: 404, headers: corsHeaders(origin) });
 }
 
-async function listPhotos(url: URL, env: Env, origin: string | null): Promise<Response> {
-	const { results } = await env.photography_metadata
-		.prepare("SELECT id, key, title, alt, width, height, tags, status FROM photos WHERE status = 'ready' ORDER BY created_at DESC")
-		.all();
-	const availablePhotos = await Promise.all(
-		results.map(async (photo) => ((await env.PHOTOS_BUCKET.head(String(photo.key))) ? photo : null)),
-	);
-	const requestedTag = url.searchParams.get('tag')?.trim().toLocaleLowerCase();
+// The gallery list is cached at the edge for 5 minutes and in browsers for 1 minute, so normal
+// traffic (and floods of requests) rarely reach D1. The Cache API is a no-op on workers.dev.
+const PHOTO_LIST_EDGE_TTL = 300;
+const PHOTO_LIST_BROWSER_TTL = 60;
 
-	return Response.json(
-		availablePhotos
-			.filter((photo): photo is NonNullable<typeof photo> => photo !== null)
-			.map((photo) => ({
-				...photo,
-				tags: parseTags(photo.tags),
-			}))
-			.filter((photo) => !requestedTag || photo.tags.some((tag) => tag.toLocaleLowerCase() === requestedTag)),
-		{ headers: corsHeaders(origin) },
-	);
+function photoListCacheKey(hostname: string): Request {
+	return new Request(`https://${hostname}/api/photos`);
+}
+
+async function purgePhotoListCache(url: URL): Promise<void> {
+	const apex = url.hostname.replace(/^www\./, '');
+	await Promise.all([apex, `www.${apex}`].map((hostname) => caches.default.delete(photoListCacheKey(hostname))));
+}
+
+async function listPhotos(url: URL, env: Env, ctx: ExecutionContext, origin: string | null): Promise<Response> {
+	const requestedTag = url.searchParams.get('tag')?.trim().toLocaleLowerCase();
+	const cacheKey = photoListCacheKey(url.hostname);
+
+	let photos: unknown = null;
+	if (!requestedTag) {
+		const cached = await caches.default.match(cacheKey);
+		if (cached) photos = await cached.json();
+	}
+
+	if (!photos) {
+		// D1 is the source of truth: uploads verify the R2 object exists, and deletes remove both.
+		const { results } = await env.photography_metadata
+			.prepare("SELECT id, key, title, alt, width, height, tags, status FROM photos WHERE status = 'ready' ORDER BY created_at DESC")
+			.all();
+		const allPhotos = results.map((photo) => ({ ...photo, tags: parseTags(photo.tags) }));
+		photos = requestedTag ? allPhotos.filter((photo) => photo.tags.some((tag) => tag.toLocaleLowerCase() === requestedTag)) : allPhotos;
+
+		if (!requestedTag) {
+			ctx.waitUntil(
+				caches.default.put(cacheKey, Response.json(photos, { headers: { 'Cache-Control': `public, max-age=${PHOTO_LIST_EDGE_TTL}` } })),
+			);
+		}
+	}
+
+	return Response.json(photos, {
+		headers: { ...corsHeaders(origin), 'Cache-Control': `public, max-age=${PHOTO_LIST_BROWSER_TTL}` },
+	});
 }
 
 function allowedOrigins(env: Env): Set<string> {

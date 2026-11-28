@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { apiUrl } from '../../lib/api';
 import styles from './PhotoUploader.module.css';
 
 type UploadState = 'queued' | 'uploading' | 'complete' | 'error';
@@ -15,23 +16,14 @@ interface UploadItem {
   error?: string;
 }
 
-// In production the admin API is served on the site itself and protected by Cloudflare Access,
-// so the browser's Access login cookie is sent automatically. Locally it talks to `wrangler dev`.
-function adminUploadUrl(): string | null {
-  if (!import.meta.env.DEV) return '/api/admin/photos';
-  const configuredUrl = import.meta.env.PUBLIC_PHOTOS_API_URL;
-  return configuredUrl ? `${configuredUrl.replace(/\/photos\/?$/, '')}/admin/photos` : null;
-}
-
 export default function PhotoUploader() {
   const [items, setItems] = useState<UploadItem[]>([]);
   const [uploadSummary, setUploadSummary] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const itemsRef = useRef<UploadItem[]>([]);
-  const apiUrl = adminUploadUrl();
-
-  const apiConfigured = useMemo(() => Boolean(apiUrl), [apiUrl]);
+  // Same-origin in production, so the Cloudflare Access login cookie is sent automatically.
+  const uploadUrl = apiUrl('/admin/photos');
 
   const addFiles = async (files: FileList | File[]) => {
     const newItems = await Promise.all(
@@ -91,7 +83,7 @@ export default function PhotoUploader() {
 
   const upload = (index: number) => {
     const item = items[index];
-    if (!item || !apiUrl) {
+    if (!item) {
       return;
     }
 
@@ -104,7 +96,7 @@ export default function PhotoUploader() {
     formData.set('height', String(item.height));
 
     const request = new XMLHttpRequest();
-    request.open('POST', apiUrl);
+    request.open('POST', uploadUrl);
     request.upload.onprogress = (event) => {
       if (event.lengthComputable) {
         updateItem(index, {
@@ -165,11 +157,6 @@ export default function PhotoUploader() {
     <section className={styles.uploader}>
       <h1>Photo uploads</h1>
       <p>Upload photos to the photography gallery.</p>
-      {!apiConfigured && (
-        <p className={styles.configurationAlert} role="alert">
-          Set PUBLIC_PHOTOS_API_URL before uploading.
-        </p>
-      )}
       {uploadSummary && (
         <p className={styles.successSummary} role="status">
           ✓ {uploadSummary}
@@ -257,7 +244,7 @@ export default function PhotoUploader() {
               <button
                 className={styles.singleUploadButton}
                 type="button"
-                disabled={!apiConfigured || item.state === 'uploading'}
+                disabled={item.state === 'uploading'}
                 onClick={() => upload(index)}
               >
                 Upload photo
@@ -271,7 +258,6 @@ export default function PhotoUploader() {
           className={styles.uploadAllButton}
           type="button"
           disabled={
-            !apiConfigured ||
             items.every((item) => item.state === 'complete') ||
             items.some((item) => item.state === 'uploading')
           }
