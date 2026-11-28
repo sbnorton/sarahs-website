@@ -10,16 +10,20 @@
  *
  * Learn more at https://developers.cloudflare.com/workers/
  */
+import { EmailMessage } from 'cloudflare:email';
 import { createMimeMessage } from 'mimetext';
+import { verifyAccessJwt, type AccessIdentity } from './access';
 import { parseContactInput } from './contact';
 
 export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const url = new URL(request.url);
 		const origin = request.headers.get('Origin');
-		const allowedOrigin = origin === env.SITE_ORIGIN || origin === 'http://localhost:4321' ? origin : null;
+		const allowedOrigin = origin && allowedOrigins(env).has(origin) ? origin : null;
+		// The API is served both on workers.dev and on the site under /api/*.
+		const path = url.pathname.replace(/^\/api(?=\/|$)/, '') || '/';
 
-		if (url.pathname === '/contact') {
+		if (path === '/contact') {
 			if (origin && !allowedOrigin) {
 				return Response.json({ error: 'Origin not allowed' }, { status: 403 });
 			}
@@ -29,78 +33,110 @@ export default {
 			if (request.method !== 'POST') {
 				return Response.json({ error: 'Method not allowed' }, { status: 405, headers: corsHeaders(allowedOrigin) });
 			}
+			if (!(await withinRateLimit(env.CONTACT_RATE_LIMITER, request, 'contact'))) {
+				return tooManyRequests(allowedOrigin);
+			}
 			return sendContact(request, env, allowedOrigin);
 		}
 
-		if (url.pathname === '/photos') {
+		if (path === '/photos') {
 			if (request.method === 'OPTIONS') {
-				return new Response(null, {
-					headers: corsHeaders(allowedOrigin),
-				});
+				return new Response(null, { headers: corsHeaders(allowedOrigin) });
 			}
-
-			if (request.method === 'POST') {
-				const authResponse = requireUploadAuth(request, env, allowedOrigin);
-				if (authResponse) {
-					return authResponse;
-				}
-
-				return uploadPhoto(request, env, allowedOrigin);
-			}
-
 			if (request.method !== 'GET') {
 				return Response.json({ error: 'Method not allowed' }, { status: 405, headers: corsHeaders(allowedOrigin) });
 			}
-
-			const { results } = await env.photography_metadata
-				.prepare("SELECT id, key, title, alt, width, height, tags, status FROM photos WHERE status = 'ready' ORDER BY created_at DESC")
-				.all();
-			const availablePhotos = await Promise.all(
-				results.map(async (photo) => ((await env.PHOTOS_BUCKET.head(String(photo.key))) ? photo : null)),
-			);
-			const requestedTag = url.searchParams.get('tag')?.trim().toLocaleLowerCase();
-
-			return Response.json(
-				availablePhotos
-					.filter((photo): photo is NonNullable<typeof photo> => photo !== null)
-					.map((photo) => ({
-						...photo,
-						tags: parseTags(photo.tags),
-					}))
-					.filter((photo) => !requestedTag || photo.tags.some((tag) => tag.toLocaleLowerCase() === requestedTag)),
-				{
-					headers: corsHeaders(allowedOrigin),
-				},
-			);
+			return listPhotos(url, env, allowedOrigin);
 		}
 
-		const photoId = photoIdFromPath(url.pathname);
+		const photoId = photoIdFromPath(path, '/photos/');
 		if (photoId) {
 			if (request.method === 'OPTIONS') {
 				return new Response(null, { headers: corsHeaders(allowedOrigin) });
 			}
-
 			if (request.method === 'GET') {
 				return getPhoto(photoId, env, allowedOrigin);
 			}
-
-			if (request.method === 'PATCH' || request.method === 'DELETE') {
-				const authResponse = requireUploadAuth(request, env, allowedOrigin);
-				if (authResponse) {
-					return authResponse;
-				}
-
-				return request.method === 'PATCH' ? updatePhoto(photoId, request, env, allowedOrigin) : deletePhoto(photoId, env, allowedOrigin);
-			}
-
 			return Response.json({ error: 'Method not allowed' }, { status: 405, headers: corsHeaders(allowedOrigin) });
+		}
+
+		if (path.startsWith('/admin/')) {
+			return handleAdmin(request, url, path, env, allowedOrigin);
 		}
 
 		return Response.json({ error: 'Not found' }, { status: 404, headers: corsHeaders(allowedOrigin) });
 	},
 } satisfies ExportedHandler<Env>;
 
-type UploadEnv = Env & { UPLOAD_TOKEN?: string };
+async function handleAdmin(request: Request, url: URL, path: string, env: Env, origin: string | null): Promise<Response> {
+	if (request.method === 'OPTIONS') {
+		return new Response(null, { headers: corsHeaders(origin) });
+	}
+
+	// Limit every admin request per IP, so failed sign-in attempts can't be retried endlessly.
+	if (!(await withinRateLimit(env.ADMIN_RATE_LIMITER, request, 'admin'))) {
+		return tooManyRequests(origin);
+	}
+
+	const authResponse = await requireAdmin(request, url, env, origin);
+	if (authResponse) {
+		return authResponse;
+	}
+
+	if (path === '/admin/photos') {
+		if (request.method === 'POST') return uploadPhoto(request, env, origin);
+		return Response.json({ error: 'Method not allowed' }, { status: 405, headers: corsHeaders(origin) });
+	}
+
+	const photoId = photoIdFromPath(path, '/admin/photos/');
+	if (photoId) {
+		if (request.method === 'PATCH') return updatePhoto(photoId, request, env, origin);
+		if (request.method === 'DELETE') return deletePhoto(photoId, env, origin);
+		return Response.json({ error: 'Method not allowed' }, { status: 405, headers: corsHeaders(origin) });
+	}
+
+	return Response.json({ error: 'Not found' }, { status: 404, headers: corsHeaders(origin) });
+}
+
+async function listPhotos(url: URL, env: Env, origin: string | null): Promise<Response> {
+	const { results } = await env.photography_metadata
+		.prepare("SELECT id, key, title, alt, width, height, tags, status FROM photos WHERE status = 'ready' ORDER BY created_at DESC")
+		.all();
+	const availablePhotos = await Promise.all(
+		results.map(async (photo) => ((await env.PHOTOS_BUCKET.head(String(photo.key))) ? photo : null)),
+	);
+	const requestedTag = url.searchParams.get('tag')?.trim().toLocaleLowerCase();
+
+	return Response.json(
+		availablePhotos
+			.filter((photo): photo is NonNullable<typeof photo> => photo !== null)
+			.map((photo) => ({
+				...photo,
+				tags: parseTags(photo.tags),
+			}))
+			.filter((photo) => !requestedTag || photo.tags.some((tag) => tag.toLocaleLowerCase() === requestedTag)),
+		{ headers: corsHeaders(origin) },
+	);
+}
+
+function allowedOrigins(env: Env): Set<string> {
+	const site = new URL(env.SITE_ORIGIN);
+	const apex = site.hostname.replace(/^www\./, '');
+	return new Set([`${site.protocol}//${apex}`, `${site.protocol}//www.${apex}`, 'http://localhost:4321']);
+}
+
+async function withinRateLimit(limiter: RateLimit, request: Request, scope: string): Promise<boolean> {
+	const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown';
+	const { success } = await limiter.limit({ key: `${scope}:${ip}` });
+	return success;
+}
+
+function tooManyRequests(origin: string | null): Response {
+	return Response.json(
+		{ error: 'Too many requests. Please wait a minute and try again.' },
+		{ status: 429, headers: { ...corsHeaders(origin), 'Retry-After': '60' } },
+	);
+}
 
 async function sendContact(request: Request, env: Env, origin: string | null): Promise<Response> {
 	try {
@@ -129,7 +165,7 @@ async function sendContact(request: Request, env: Env, origin: string | null): P
 			}),
 		});
 		const verification: unknown = await turnstileResponse.json();
-		if (!turnstileResponse.ok || !isTurnstileSuccess(verification)) {
+		if (!turnstileResponse.ok || !isTurnstileSuccess(verification, allowedOrigins(env))) {
 			return Response.json({ error: 'Spam protection failed. Please try again.' }, { status: 400, headers: corsHeaders(origin) });
 		}
 
@@ -154,8 +190,11 @@ async function sendContact(request: Request, env: Env, origin: string | null): P
 	}
 }
 
-function isTurnstileSuccess(value: unknown): value is { success: true } {
-	return typeof value === 'object' && value !== null && 'success' in value && value.success === true;
+function isTurnstileSuccess(value: unknown, origins: Set<string>): boolean {
+	if (typeof value !== 'object' || value === null || !('success' in value) || value.success !== true) return false;
+	// Reject tokens solved on another site that reuses the same public site key.
+	const hostname = 'hostname' in value && typeof value.hostname === 'string' ? value.hostname : '';
+	return [...origins].some((origin) => new URL(origin).hostname === hostname);
 }
 
 async function uploadPhoto(request: Request, env: Env, origin: string | null): Promise<Response> {
@@ -281,9 +320,10 @@ async function deletePhoto(id: string, env: Env, origin: string | null): Promise
 	}
 }
 
-function photoIdFromPath(pathname: string): string | null {
-	const match = pathname.match(/^\/photos\/([^/]+)$/);
-	return match ? decodeURIComponent(match[1]) : null;
+function photoIdFromPath(path: string, prefix: string): string | null {
+	if (!path.startsWith(prefix)) return null;
+	const id = path.slice(prefix.length);
+	return id && !id.includes('/') ? decodeURIComponent(id) : null;
 }
 
 function photoUpdateFields(body: unknown): Record<string, string | number | null> | null {
@@ -329,15 +369,32 @@ function photoUpdateFields(body: unknown): Record<string, string | number | null
 	return Object.keys(fields).length > 0 ? fields : null;
 }
 
-function requireUploadAuth(request: Request, env: Env, origin: string | null): Response | null {
-	const uploadToken = (env as UploadEnv).UPLOAD_TOKEN;
-	if (!uploadToken) {
-		return Response.json({ error: 'Upload authentication is not configured' }, { status: 503, headers: corsHeaders(origin) });
+async function requireAdmin(request: Request, url: URL, env: Env, origin: string | null): Promise<Response | null> {
+	// Local development only: `wrangler dev` with ADMIN_DEV_BYPASS=true in .dev.vars.
+	if (env.ADMIN_DEV_BYPASS === 'true' && (url.hostname === 'localhost' || url.hostname === '127.0.0.1')) {
+		return null;
 	}
 
-	const authorization = request.headers.get('Authorization');
-	if (authorization !== `Bearer ${uploadToken}`) {
-		return Response.json({ error: 'Unauthorized' }, { status: 401, headers: corsHeaders(origin) });
+	if (!env.ACCESS_TEAM_DOMAIN || !env.ACCESS_AUD || !env.ADMIN_EMAIL) {
+		console.error('Cloudflare Access configuration is incomplete');
+		return Response.json({ error: 'Admin authentication is not configured' }, { status: 503, headers: corsHeaders(origin) });
+	}
+
+	const token = request.headers.get('Cf-Access-Jwt-Assertion');
+	let identity: AccessIdentity | null = null;
+	if (token) {
+		try {
+			identity = await verifyAccessJwt(token, { teamDomain: env.ACCESS_TEAM_DOMAIN, audience: env.ACCESS_AUD });
+		} catch (error) {
+			console.error('Access token verification failed', error);
+		}
+	}
+
+	if (!identity) {
+		return Response.json({ error: 'Please sign in again' }, { status: 401, headers: corsHeaders(origin) });
+	}
+	if (identity.email.toLowerCase() !== env.ADMIN_EMAIL.trim().toLowerCase()) {
+		return Response.json({ error: 'Forbidden' }, { status: 403, headers: corsHeaders(origin) });
 	}
 
 	return null;
@@ -417,7 +474,7 @@ function corsHeaders(origin: string | null): HeadersInit {
 	return {
 		...(origin ? { 'Access-Control-Allow-Origin': origin } : {}),
 		'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-		'Access-Control-Allow-Headers': 'Authorization, Content-Type',
+		'Access-Control-Allow-Headers': 'Content-Type',
 		Vary: 'Origin',
 	};
 }

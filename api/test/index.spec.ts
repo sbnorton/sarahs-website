@@ -1,12 +1,61 @@
 import { env, createExecutionContext, waitOnExecutionContext, SELF } from 'cloudflare:test';
-import { beforeAll, describe, it, expect } from 'vitest';
+import { afterEach, beforeAll, describe, it, expect, vi } from 'vitest';
 import worker from '../src/index';
+import { clearAccessKeyCache, verifyAccessJwt } from '../src/access';
 import { parseContactInput } from '../src/contact';
 
 // For now, you'll need to do something like this to get a correctly-typed
 // `Request` to pass to `worker.fetch()`.
 const IncomingRequest = Request<unknown, IncomingRequestCfProperties>;
-const testAuthorization = `Bearer ${['test', 'upload', 'token'].join('-')}`;
+const issuer = 'https://test-team.cloudflareaccess.com';
+const accessConfig = { teamDomain: 'test-team', audience: 'test-aud' };
+
+let keyPair: CryptoKeyPair;
+let publicJwk: JsonWebKey & { kid: string };
+
+function base64Url(bytes: Uint8Array | ArrayBuffer): string {
+	const binary = String.fromCharCode(...new Uint8Array(bytes));
+	return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+async function signJwt(claims: Record<string, unknown>, signingKey = keyPair.privateKey): Promise<string> {
+	const encode = (value: object) => base64Url(new TextEncoder().encode(JSON.stringify(value)));
+	const now = Math.floor(Date.now() / 1000);
+	const unsigned = `${encode({ alg: 'RS256', kid: publicJwk.kid })}.${encode({
+		iss: issuer,
+		aud: ['test-aud'],
+		email: 'admin@example.com',
+		exp: now + 600,
+		nbf: now - 10,
+		...claims,
+	})}`;
+	const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', signingKey, new TextEncoder().encode(unsigned));
+	return `${unsigned}.${base64Url(signature)}`;
+}
+
+async function adminHeaders(claims: Record<string, unknown> = {}): Promise<Record<string, string>> {
+	return { 'Cf-Access-Jwt-Assertion': await signJwt(claims) };
+}
+
+const fetchTestKeys = async () => [publicJwk];
+
+beforeAll(async () => {
+	keyPair = (await crypto.subtle.generateKey(
+		{ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+		true,
+		['sign', 'verify'],
+	)) as CryptoKeyPair;
+	publicJwk = { ...((await crypto.subtle.exportKey('jwk', keyPair.publicKey)) as JsonWebKey), kid: 'test-key' };
+
+	const realFetch = globalThis.fetch;
+	vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+		const url = input instanceof Request ? input.url : String(input);
+		if (url === `${issuer}/cdn-cgi/access/certs`) return Response.json({ keys: [publicJwk] });
+		return realFetch(input, init);
+	});
+});
+
+afterEach(() => clearAccessKeyCache());
 
 describe('Photography API', () => {
 	describe('contact validation', () => {
@@ -68,7 +117,7 @@ describe('Photography API', () => {
 		const request = new IncomingRequest('http://example.com');
 		// Create an empty context to pass to `worker.fetch()`.
 		const ctx = createExecutionContext();
-		const response = await worker.fetch(request, env, ctx);
+		const response = await worker.fetch(request, env);
 		// Wait for all `Promise`s passed to `ctx.waitUntil()` to settle before running test assertions
 		await waitOnExecutionContext(ctx);
 		expect(response.status).toBe(404);
@@ -158,10 +207,10 @@ describe('Photography API', () => {
 	});
 
 	it('updates validated photo metadata with authentication', async () => {
-		const response = await SELF.fetch('https://example.com/photos/photo-1', {
+		const response = await SELF.fetch('https://example.com/api/admin/photos/photo-1', {
 			method: 'PATCH',
 			headers: {
-				Authorization: testAuthorization,
+				...(await adminHeaders()),
 				'Content-Type': 'application/json',
 			},
 			body: JSON.stringify({ title: 'Updated photo', tags: ['nature', 'evening'], width: 1200 }),
@@ -175,10 +224,10 @@ describe('Photography API', () => {
 			width: 1200,
 		});
 
-		const invalidResponse = await SELF.fetch('https://example.com/photos/photo-1', {
+		const invalidResponse = await SELF.fetch('https://example.com/api/admin/photos/photo-1', {
 			method: 'PATCH',
 			headers: {
-				Authorization: testAuthorization,
+				...(await adminHeaders()),
 				'Content-Type': 'application/json',
 			},
 			body: JSON.stringify({ title: '' }),
@@ -192,9 +241,9 @@ describe('Photography API', () => {
 			.prepare("INSERT INTO photos (id, key, title, status) VALUES ('photo-to-delete', 'photos/to-delete.jpg', 'Delete me', 'ready')")
 			.run();
 
-		const response = await SELF.fetch('https://example.com/photos/photo-to-delete', {
+		const response = await SELF.fetch('https://example.com/api/admin/photos/photo-to-delete', {
 			method: 'DELETE',
-			headers: { Authorization: testAuthorization },
+			headers: await adminHeaders(),
 		});
 
 		expect(response.status).toBe(204);
@@ -209,25 +258,40 @@ describe('Photography API', () => {
 
 		expect(response.status).toBe(200);
 		expect(response.headers.get('Access-Control-Allow-Methods')).toBe('GET, POST, PATCH, DELETE, OPTIONS');
-		expect(response.headers.get('Access-Control-Allow-Headers')).toBe('Authorization, Content-Type');
+		expect(response.headers.get('Access-Control-Allow-Headers')).toBe('Content-Type');
 	});
 
-	it('rejects uploads without authentication', async () => {
-		const response = await SELF.fetch('https://example.com/photos', {
+	it('no longer accepts uploads on the public photos route', async () => {
+		const response = await SELF.fetch('https://example.com/photos', { method: 'POST', body: new FormData() });
+		expect(response.status).toBe(405);
+	});
+
+	it('rejects admin requests without a valid Access login', async () => {
+		const missing = await SELF.fetch('https://example.com/api/admin/photos', { method: 'POST', body: new FormData() });
+		expect(missing.status).toBe(401);
+
+		const forged = await SELF.fetch('https://example.com/api/admin/photos', {
 			method: 'POST',
+			headers: { 'Cf-Access-Jwt-Assertion': 'not.a.jwt' },
 			body: new FormData(),
 		});
+		expect(forged.status).toBe(401);
 
-		expect(response.status).toBe(401);
+		const otherUser = await SELF.fetch('https://example.com/admin/photos', {
+			method: 'POST',
+			headers: await adminHeaders({ email: 'someone@example.com' }),
+			body: new FormData(),
+		});
+		expect(otherUser.status).toBe(403);
 	});
 
 	it('rejects unsupported upload file types', async () => {
 		const formData = new FormData();
 		formData.set('file', new File(['text'], 'notes.txt', { type: 'text/plain' }));
 
-		const response = await SELF.fetch('https://example.com/photos', {
+		const response = await SELF.fetch('https://example.com/api/admin/photos', {
 			method: 'POST',
-			headers: { Authorization: 'Bearer test-upload-token' },
+			headers: await adminHeaders(),
 			body: formData,
 		});
 
@@ -246,14 +310,14 @@ describe('Photography API', () => {
 		formData.set('width', '1200');
 		formData.set('height', '800');
 
-		const response = await SELF.fetch('https://example.com/photos', {
+		const response = await SELF.fetch('https://example.com/api/admin/photos', {
 			method: 'POST',
-			headers: { Authorization: 'Bearer test-upload-token' },
+			headers: await adminHeaders(),
 			body: formData,
 		});
 
 		expect(response.status).toBe(201);
-		const uploadedPhoto = await response.json();
+		const uploadedPhoto = (await response.json()) as { key: string };
 		expect(uploadedPhoto).toMatchObject({
 			title: 'New photo',
 			alt: 'A new photo',
@@ -272,5 +336,38 @@ describe('Photography API', () => {
 				tags: ['landscape', 'evening'],
 			}),
 		);
+	});
+
+	it('rate limits contact submissions per IP', async () => {
+		const send = () =>
+			SELF.fetch('https://example.com/api/contact', {
+				method: 'POST',
+				headers: { 'CF-Connecting-IP': '203.0.113.7', 'Content-Type': 'application/json' },
+				body: '{}',
+			});
+		const statuses = [];
+		for (let attempt = 0; attempt < 6; attempt++) statuses.push((await send()).status);
+		expect(statuses.slice(0, 5)).toEqual([400, 400, 400, 400, 400]);
+		expect(statuses[5]).toBe(429);
+	});
+
+	describe('Access JWT verification', () => {
+		it('accepts a valid token and returns the email', async () => {
+			expect(await verifyAccessJwt(await signJwt({}), accessConfig, fetchTestKeys)).toEqual({ email: 'admin@example.com' });
+		});
+
+		it('rejects wrong audience, wrong issuer, expired tokens, and bad signatures', async () => {
+			const now = Math.floor(Date.now() / 1000);
+			expect(await verifyAccessJwt(await signJwt({ aud: ['other-app'] }), accessConfig, fetchTestKeys)).toBeNull();
+			expect(await verifyAccessJwt(await signJwt({ iss: 'https://evil.cloudflareaccess.com' }), accessConfig, fetchTestKeys)).toBeNull();
+			expect(await verifyAccessJwt(await signJwt({ exp: now - 1 }), accessConfig, fetchTestKeys)).toBeNull();
+
+			const otherKeys = (await crypto.subtle.generateKey(
+				{ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' },
+				false,
+				['sign', 'verify'],
+			)) as CryptoKeyPair;
+			expect(await verifyAccessJwt(await signJwt({}, otherKeys.privateKey), accessConfig, fetchTestKeys)).toBeNull();
+		});
 	});
 });

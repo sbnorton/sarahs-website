@@ -23,12 +23,13 @@ export function parseContactInput(body: unknown): ContactValidation {
 		return { valid: false, error: 'Name, email, message, and spam protection are required' };
 	}
 
+	const strings = input as Record<(typeof fields)[number], string>;
 	const value: ContactInput = {
-		name: input.name.trim(),
-		email: input.email.trim(),
-		message: input.message.trim(),
-		website: input.website.trim(),
-		turnstileToken: input.turnstileToken.trim(),
+		name: strings.name.trim(),
+		email: strings.email.trim(),
+		message: strings.message.trim(),
+		website: strings.website.trim(),
+		turnstileToken: strings.turnstileToken.trim(),
 	};
 
 	if (value.website) return { valid: true, value };

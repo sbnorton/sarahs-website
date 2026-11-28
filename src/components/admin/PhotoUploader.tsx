@@ -15,18 +15,21 @@ interface UploadItem {
   error?: string;
 }
 
-const tokenStorageKey = 'photo-upload-token';
+// In production the admin API is served on the site itself and protected by Cloudflare Access,
+// so the browser's Access login cookie is sent automatically. Locally it talks to `wrangler dev`.
+function adminUploadUrl(): string | null {
+  if (!import.meta.env.DEV) return '/api/admin/photos';
+  const configuredUrl = import.meta.env.PUBLIC_PHOTOS_API_URL;
+  return configuredUrl ? `${configuredUrl.replace(/\/photos\/?$/, '')}/admin/photos` : null;
+}
 
 export default function PhotoUploader() {
-  const [token, setToken] = useState(() =>
-    typeof window === 'undefined' ? '' : (window.localStorage.getItem(tokenStorageKey) ?? ''),
-  );
   const [items, setItems] = useState<UploadItem[]>([]);
   const [uploadSummary, setUploadSummary] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const itemsRef = useRef<UploadItem[]>([]);
-  const apiUrl = import.meta.env.PUBLIC_PHOTOS_API_URL;
+  const apiUrl = adminUploadUrl();
 
   const apiConfigured = useMemo(() => Boolean(apiUrl), [apiUrl]);
 
@@ -56,6 +59,8 @@ export default function PhotoUploader() {
   };
 
   useEffect(() => {
+    // Clean up the upload token that older versions of this page stored in the browser.
+    window.localStorage.removeItem('photo-upload-token');
     return () => {
       itemsRef.current.forEach((item) => URL.revokeObjectURL(item.previewUrl));
     };
@@ -86,7 +91,7 @@ export default function PhotoUploader() {
 
   const upload = (index: number) => {
     const item = items[index];
-    if (!item || !apiUrl || !token) {
+    if (!item || !apiUrl) {
       return;
     }
 
@@ -100,7 +105,6 @@ export default function PhotoUploader() {
 
     const request = new XMLHttpRequest();
     request.open('POST', apiUrl);
-    request.setRequestHeader('Authorization', `Bearer ${token}`);
     request.upload.onprogress = (event) => {
       if (event.lengthComputable) {
         updateItem(index, {
@@ -124,7 +128,10 @@ export default function PhotoUploader() {
           });
         }
       } else {
-        let message = `Upload failed (${request.status})`;
+        let message =
+          request.status === 401
+            ? 'Your login has expired. Reload the page to sign in again.'
+            : `Upload failed (${request.status})`;
         try {
           const response = JSON.parse(request.responseText) as { error?: string };
           if (response.error) message = response.error;
@@ -135,7 +142,11 @@ export default function PhotoUploader() {
       }
     };
     request.onerror = () => {
-      updateItem(index, { state: 'error', error: 'Network error' });
+      updateItem(index, {
+        state: 'error',
+        error:
+          'Network error. If you have been away for a while, reload the page to sign in again.',
+      });
       setUploadSummary(null);
     };
     updateItem(index, { state: 'uploading', error: undefined });
@@ -148,10 +159,6 @@ export default function PhotoUploader() {
         upload(index);
       }
     });
-  };
-
-  const saveToken = () => {
-    window.localStorage.setItem(tokenStorageKey, token);
   };
 
   return (
@@ -168,16 +175,6 @@ export default function PhotoUploader() {
           ✓ {uploadSummary}
         </p>
       )}
-      <label>
-        Upload token
-        <input
-          type="password"
-          value={token}
-          onChange={(event) => setToken(event.target.value)}
-          onBlur={saveToken}
-          autoComplete="off"
-        />
-      </label>
       <div
         className={`${styles.dropzone} ${isDragging ? styles.dragging : ''}`}
         onDragOver={(event) => {
@@ -260,7 +257,7 @@ export default function PhotoUploader() {
               <button
                 className={styles.singleUploadButton}
                 type="button"
-                disabled={!token || !apiConfigured || item.state === 'uploading'}
+                disabled={!apiConfigured || item.state === 'uploading'}
                 onClick={() => upload(index)}
               >
                 Upload photo
@@ -274,7 +271,6 @@ export default function PhotoUploader() {
           className={styles.uploadAllButton}
           type="button"
           disabled={
-            !token ||
             !apiConfigured ||
             items.every((item) => item.state === 'complete') ||
             items.some((item) => item.state === 'uploading')
