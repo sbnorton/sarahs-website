@@ -35,6 +35,10 @@
 		"SITE_ORIGIN": "https://www.sarah-norton.com",
 	},
 
+	// Keep the workers.dev URL: the public site still calls it for photos and the contact form.
+	"workers_dev": true,
+	"preview_urls": false,
+
 	// Serve the API on the site's own domain under /api/*, so Cloudflare Access can protect
 	// /admin and /api/admin/* with one login. Routes take precedence over the site's custom domain.
 	"routes": [
