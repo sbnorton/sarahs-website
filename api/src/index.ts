@@ -10,6 +10,7 @@
  *
  * Learn more at https://developers.cloudflare.com/workers/
  */
+import { EmailMessage } from 'cloudflare:email';
 import { createMimeMessage } from 'mimetext';
 import { parseContactInput } from './contact';
 
@@ -17,7 +18,7 @@ export default {
 	async fetch(request: Request, env: Env): Promise<Response> {
 		const url = new URL(request.url);
 		const origin = request.headers.get('Origin');
-		const allowedOrigin = origin === env.SITE_ORIGIN || origin === 'http://localhost:4321' ? origin : null;
+		const allowedOrigin = origin && allowedOrigins(env).has(origin) ? origin : null;
 
 		if (url.pathname === '/contact') {
 			if (origin && !allowedOrigin) {
@@ -101,6 +102,12 @@ export default {
 } satisfies ExportedHandler<Env>;
 
 type UploadEnv = Env & { UPLOAD_TOKEN?: string };
+
+function allowedOrigins(env: Env): Set<string> {
+	const site = new URL(env.SITE_ORIGIN);
+	const apex = site.hostname.replace(/^www\./, '');
+	return new Set([`${site.protocol}//${apex}`, `${site.protocol}//www.${apex}`, 'http://localhost:4321']);
+}
 
 async function sendContact(request: Request, env: Env, origin: string | null): Promise<Response> {
 	try {
