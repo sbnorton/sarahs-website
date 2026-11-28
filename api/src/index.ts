@@ -114,6 +114,11 @@ async function handleAdmin(
 }
 
 async function handleAdminRoute(request: Request, path: string, env: Env, origin: string | null): Promise<Response> {
+	// Lets the site show the admin greeting; reaching this at all means Access and the Worker accepted the login.
+	if (path === '/admin/me' && request.method === 'GET') {
+		return Response.json({ loggedIn: true }, { headers: { ...corsHeaders(origin), 'Cache-Control': 'no-store' } });
+	}
+
 	if (path === '/admin/shop') {
 		if (request.method === 'GET') {
 			return Response.json({ items: await listShopItems(env.photography_metadata) }, { headers: corsHeaders(origin) });

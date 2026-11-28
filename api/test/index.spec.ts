@@ -284,6 +284,13 @@ describe('Photography API', () => {
 		expect(response.status).toBe(405);
 	});
 
+	it('reports an admin session only with a valid Access login', async () => {
+		expect((await SELF.fetch('https://example.com/api/admin/me')).status).toBe(401);
+		const response = await SELF.fetch('https://example.com/api/admin/me', { headers: await adminHeaders() });
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual({ loggedIn: true });
+	});
+
 	it('rejects admin requests without a valid Access login', async () => {
 		const missing = await SELF.fetch('https://example.com/api/admin/photos', { method: 'POST', body: new FormData() });
 		expect(missing.status).toBe(401);
