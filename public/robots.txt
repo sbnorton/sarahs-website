@@ -20,6 +20,5 @@ User-agent: Bytespider
 Disallow: /
 
 User-agent: *
-Disallow: /
 Disallow: /admin
 Disallow: /shop
