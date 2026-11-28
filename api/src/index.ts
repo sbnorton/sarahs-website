@@ -235,7 +235,7 @@ async function listPhotos(url: URL, env: Env, ctx: ExecutionContext, origin: str
 				"SELECT id, key, title, alt, width, height, tags, status, dominant_color, palette FROM photos WHERE status = 'ready' ORDER BY created_at DESC",
 			)
 			.all();
-		const allPhotos = results.map((photo) => ({ ...photo, tags: parseTags(photo.tags), palette: parseTags(photo.palette) }));
+		const allPhotos = results.map((photo) => ({ ...photo, tags: parseTags(photo.tags), palette: parsePalette(photo.palette) }));
 		photos = requestedTag ? allPhotos.filter((photo) => photo.tags.some((tag) => tag.toLocaleLowerCase() === requestedTag)) : allPhotos;
 
 		if (!requestedTag) {
@@ -343,7 +343,7 @@ async function uploadPhoto(request: Request, env: Env, origin: string | null): P
 		// Colors are measured by the admin page (Workers can't afford to decode full photos on the free
 		// plan's CPU budget); the Worker validates them and derives the stored values.
 		const palette = parsePalette(formData.get('palette'));
-		const dominantColor = palette[0] ?? null;
+		const dominantColor = palette[0]?.color ?? null;
 		const hsl = dominantColor ? hexToHsl(dominantColor) : null;
 		const preview = formData.get('preview');
 		const suggestion = await suggestTags(env.AI, preview instanceof File ? preview : null);
@@ -424,7 +424,7 @@ async function getPhoto(id: string, env: Env, origin: string | null): Promise<Re
 			return Response.json({ error: 'Photo not found' }, { status: 404, headers: corsHeaders(origin) });
 		}
 
-		return Response.json({ ...photo, tags: parseTags(photo.tags), palette: parseTags(photo.palette) }, { headers: corsHeaders(origin) });
+		return Response.json({ ...photo, tags: parseTags(photo.tags), palette: parsePalette(photo.palette) }, { headers: corsHeaders(origin) });
 	} catch (error) {
 		console.error('Photo retrieval failed', error);
 		return Response.json({ error: 'Photo retrieval failed' }, { status: 500, headers: corsHeaders(origin) });
@@ -458,7 +458,7 @@ async function updatePhoto(id: string, request: Request, env: Env, origin: strin
 			.first();
 
 		return Response.json(
-			{ ...updated, tags: parseTags(updated?.tags), palette: parseTags(updated?.palette) },
+			{ ...updated, tags: parseTags(updated?.tags), palette: parsePalette(updated?.palette) },
 			{ headers: corsHeaders(origin) },
 		);
 	} catch (error) {

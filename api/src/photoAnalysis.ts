@@ -9,20 +9,36 @@ const MAX_PREVIEW_BYTES = 1024 * 1024;
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/;
 
-/** The palette arrives as a JSON array of hex colors, most dominant first. */
-export function parsePalette(value: unknown): string[] {
+export interface PaletteColor {
+	color: string;
+	/** Share of the photo covered by this color (0-1). */
+	share: number;
+}
+
+/**
+ * Parses a palette sent by the admin page or stored in D1: a JSON array of `{ color, share }`
+ * (or plain hex strings, the older format). Returned most dominant first.
+ */
+export function parsePalette(value: unknown): PaletteColor[] {
 	if (typeof value !== 'string') return [];
+	let parsed: unknown;
 	try {
-		const parsed: unknown = JSON.parse(value);
-		if (!Array.isArray(parsed)) return [];
-		return parsed
-			.filter((color): color is string => typeof color === 'string')
-			.map((color) => color.toLowerCase())
-			.filter((color) => HEX_COLOR.test(color))
-			.slice(0, 6);
+		parsed = JSON.parse(value);
 	} catch {
 		return [];
 	}
+	if (!Array.isArray(parsed)) return [];
+	const colors = parsed
+		.map((entry): PaletteColor | null => {
+			if (typeof entry === 'string') return { color: entry.toLowerCase(), share: 0 };
+			if (!entry || typeof entry !== 'object' || typeof entry.color !== 'string') return null;
+			const share = Number(entry.share);
+			return { color: entry.color.toLowerCase(), share: Number.isFinite(share) ? Math.min(1, Math.max(0, share)) : 0 };
+		})
+		.filter((entry): entry is PaletteColor => entry !== null && HEX_COLOR.test(entry.color))
+		.slice(0, 6);
+	// Keep the sender's order for string-only palettes (no shares); otherwise largest share first.
+	return colors.some((entry) => entry.share > 0) ? colors.sort((a, b) => b.share - a.share) : colors;
 }
 
 export interface Hsl {
