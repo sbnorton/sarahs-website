@@ -39,8 +39,9 @@
 		"SITE_ORIGIN": "https://www.sarah-norton.com",
 	},
 
-	// Keep the workers.dev URL: the public site still calls it for photos and the contact form.
-	"workers_dev": true,
+	// The site calls the API on its own domain (/api/*), where the firewall, bot protection and
+	// caching apply. workers.dev would bypass all of that, so it stays off.
+	"workers_dev": false,
 	"preview_urls": false,
 
 	// Serve the API on the site's own domain under /api/*, so Cloudflare Access can protect
