@@ -4,6 +4,7 @@ import styles from './PhotographyGallery.module.css';
 import { FilterButton } from '../../ui/filterButton/FilterButton';
 import Lightbox from '../lightbox/Lightbox';
 
+import { apiUrl } from '../../../lib/api';
 import { imageUrl, imageSrcSet, THUMB_WIDTHS } from '../../../lib/images';
 
 interface Props {
@@ -12,27 +13,15 @@ interface Props {
 
 export default function PhotographyGallery({ images }: Props) {
   const [galleryImages, setGalleryImages] = useState(images);
-  const [isLoading, setIsLoading] = useState(Boolean(import.meta.env.PUBLIC_PHOTOS_API_URL));
+  const [isLoading, setIsLoading] = useState(true);
   const [activeTag, setActiveTag] = useState('All');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
 
+  // Fetch the gallery once; tag filtering happens locally, so filter clicks cost no requests.
   useEffect(() => {
-    const apiUrl = import.meta.env.PUBLIC_PHOTOS_API_URL;
-    if (!apiUrl) {
-      return;
-    }
-
     let isCurrent = true;
-    const requestUrl = new URL(apiUrl);
-    if (activeTag !== 'All') {
-      requestUrl.searchParams.set('tag', activeTag);
-    } else {
-      requestUrl.searchParams.delete('tag');
-    }
 
-    setIsLoading(true);
-
-    fetch(requestUrl)
+    fetch(apiUrl('/photos'))
       .then(async (response) => {
         if (!response.ok) {
           throw new Error(`Photo API returned ${response.status}`);
@@ -59,7 +48,7 @@ export default function PhotographyGallery({ images }: Props) {
     return () => {
       isCurrent = false;
     };
-  }, [activeTag, images]);
+  }, [images]);
 
   const visibleImages = useMemo(
     () =>
@@ -92,7 +81,10 @@ export default function PhotographyGallery({ images }: Props) {
               sizes="(max-width: 600px) 100vw, (max-width: 1100px) 50vw, 33vw"
               width={image.width}
               height={image.height}
-              style={{ aspectRatio: `${image.width || 3} / ${image.height || 2}` }}
+              style={{
+                aspectRatio: `${image.width || 3} / ${image.height || 2}`,
+                backgroundColor: image.dominant_color ?? undefined,
+              }}
               loading="lazy"
               decoding="async"
               alt={image.alt}

@@ -1,0 +1,152 @@
+.gate {
+  max-width: 32rem;
+  margin-top: 2rem;
+}
+
+.gate label {
+  display: block;
+  margin: 1.25rem 0 0.4rem;
+  font-family: 'Poppins:SemiBold', sans-serif;
+}
+
+.gateRow {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.gateRow input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.gateRow button,
+.lock {
+  padding: 0.7rem 1.2rem;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--primary);
+  color: var(--paper);
+  font: inherit;
+  cursor: pointer;
+}
+
+.gateRow button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.formError {
+  min-height: 1.5em;
+  margin: 0.5rem 0 0;
+  color: var(--accent);
+}
+
+.noPassword {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.shop {
+  margin-top: 2.5rem;
+}
+
+.section {
+  margin-bottom: 3rem;
+}
+
+.section h2,
+.cta h2 {
+  margin: 0;
+  font-family: 'Poppins:Bold', sans-serif;
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.section > .muted {
+  margin: 0.4rem 0 1.25rem;
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+}
+
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2rem;
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.item h3 {
+  margin: 0;
+  font-family: 'Poppins:SemiBold', sans-serif;
+  font-size: 1.05rem;
+}
+
+.item p {
+  margin: 0.3rem 0 0;
+  color: var(--muted);
+}
+
+.item .price {
+  margin: 0;
+  flex-shrink: 0;
+  color: var(--ink);
+  font-family: 'Poppins:SemiBold', sans-serif;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.priceNote {
+  display: block;
+  color: var(--muted);
+  font-family: 'Poppins:Regular', sans-serif;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.cta {
+  margin: 1rem 0 2rem;
+  padding: 2rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.cta p {
+  max-width: 38rem;
+}
+
+.lock {
+  background: none;
+  color: var(--muted);
+  padding: 0;
+  text-decoration: underline;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 520px) {
+  .item {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .item .price {
+    text-align: left;
+  }
+}

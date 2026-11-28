@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
+import { apiUrl } from '../../lib/api';
 import styles from './ContactForm.module.css';
 
 const MAX_MESSAGE_LENGTH = 2000;
@@ -25,12 +26,6 @@ declare global {
 }
 
 const initialValues: FormValues = { name: '', email: '', message: '', website: '' };
-
-function contactEndpoint(): string | null {
-  const configuredUrl = import.meta.env.PUBLIC_PHOTOS_API_URL;
-  if (!configuredUrl) return null;
-  return `${configuredUrl.replace(/\/photos\/?$/, '')}/contact`;
-}
 
 function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -149,12 +144,7 @@ export default function ContactForm() {
       setStatusTone('error');
       return;
     }
-    const endpoint = contactEndpoint();
-    if (!endpoint) {
-      setStatus('The contact form is not configured yet.');
-      setStatusTone('error');
-      return;
-    }
+    const endpoint = apiUrl('/contact');
 
     setIsSubmitting(true);
     setStatus('');
