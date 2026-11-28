@@ -9,6 +9,8 @@ export interface GalleryImage {
   height: number;
   /** Hex color measured at upload; shown while the photo loads. */
   dominant_color?: string | null;
+  /** Dominant colors with the share of the photo each covers (from the API). */
+  palette?: unknown;
 }
 
 type Entry = Pick<GalleryImage, 'alt' | 'tags' | 'width' | 'height'>;

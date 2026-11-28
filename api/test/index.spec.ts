@@ -459,7 +459,14 @@ describe('Photography API', () => {
 		formData.set('file', new File(['image bytes'], 'fjord.jpg', { type: 'image/jpeg' }));
 		formData.set('title', 'Fjord');
 		formData.set('tags', 'Landscape');
-		formData.set('palette', JSON.stringify(['#1E4D8C', '#f0f0f0', 'not-a-color']));
+		formData.set(
+			'palette',
+			JSON.stringify([
+				{ color: '#f0f0f0', share: 0.3 },
+				{ color: '#1E4D8C', share: 0.6 },
+				{ color: 'not-a-color', share: 0.1 },
+			]),
+		);
 
 		const response = await SELF.fetch('https://example.com/api/admin/photos', {
 			method: 'POST',
@@ -469,14 +476,21 @@ describe('Photography API', () => {
 		expect(response.status).toBe(201);
 		expect(await response.json()).toMatchObject({
 			dominant_color: '#1e4d8c',
-			palette: ['#1e4d8c', '#f0f0f0'],
+			palette: [
+				{ color: '#1e4d8c', share: 0.6 },
+				{ color: '#f0f0f0', share: 0.3 },
+			],
 			tags: ['Landscape', 'blue'],
 		});
 
 		const row = await env.photography_metadata
 			.prepare("SELECT dominant_color, hue, saturation, lightness, palette FROM photos WHERE title = 'Fjord'")
 			.first();
-		expect(row).toMatchObject({ dominant_color: '#1e4d8c', hue: 214, palette: '["#1e4d8c","#f0f0f0"]' });
+		expect(row).toMatchObject({
+			dominant_color: '#1e4d8c',
+			hue: 214,
+			palette: '[{"color":"#1e4d8c","share":0.6},{"color":"#f0f0f0","share":0.3}]',
+		});
 	});
 
 	describe('photo analysis', () => {
@@ -515,7 +529,11 @@ describe('Photography API', () => {
 		});
 
 		it('validates palettes and merges tags without duplicates', () => {
-			expect(parsePalette('["#ABCDEF", "red", 3]')).toEqual(['#abcdef']);
+			expect(parsePalette('["#ABCDEF", "red", 3]')).toEqual([{ color: '#abcdef', share: 0 }]);
+			expect(parsePalette('[{"color":"#000000","share":0.2},{"color":"#ffffff","share":5}]')).toEqual([
+				{ color: '#ffffff', share: 1 },
+				{ color: '#000000', share: 0.2 },
+			]);
 			expect(parsePalette('nope')).toEqual([]);
 			expect(mergeTags(['Landscape', 'evening'], ['landscape', null], ['alp'])).toEqual(['Landscape', 'evening', 'alp']);
 		});

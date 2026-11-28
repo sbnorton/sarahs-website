@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiUrl } from '../../lib/api';
+import type { PaletteColor } from '../../lib/color';
 import { analyzeImage } from '../../lib/imageAnalysis';
 import styles from './PhotoUploader.module.css';
 
@@ -13,7 +14,7 @@ interface UploadItem {
   width: number;
   height: number;
   /** Measured once here and saved with the photo. */
-  palette: string[];
+  palette: PaletteColor[];
   preview: Blob | null;
   /** Final tags (yours + automatic) returned by the server after upload. */
   savedTags?: string[];
@@ -219,14 +220,14 @@ export default function PhotoUploader() {
                 {item.palette.length > 0 && (
                   <span
                     className={styles.palette}
-                    aria-label={`Detected colors: ${item.palette.join(', ')}`}
+                    aria-label={`Detected colors: ${item.palette.map((entry) => entry.color).join(', ')}`}
                   >
-                    {item.palette.map((color) => (
+                    {item.palette.map((entry) => (
                       <span
-                        key={color}
+                        key={entry.color}
                         className={styles.swatch}
-                        style={{ background: color }}
-                        title={color}
+                        style={{ background: entry.color }}
+                        title={`${entry.color} · ${Math.round(entry.share * 100)}% of the photo`}
                       />
                     ))}
                   </span>
