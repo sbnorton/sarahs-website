@@ -2,7 +2,7 @@ import { env, createExecutionContext, waitOnExecutionContext, SELF } from 'cloud
 import { afterEach, beforeAll, describe, it, expect, vi } from 'vitest';
 import worker from '../src/index';
 import { clearAccessKeyCache, verifyAccessJwt } from '../src/access';
-import { parseContactInput } from '../src/contact';
+import { buildContactEmail, parseContactInput } from '../src/contact';
 import { colorName, hexToHsl, mergeTags, parsePalette, tagsFromPredictions } from '../src/photoAnalysis';
 
 // For now, you'll need to do something like this to get a correctly-typed
@@ -83,6 +83,16 @@ describe('Photography API', () => {
 				parseContactInput({ name: 'Sarah', email: 'visitor@example.com', message: 'x'.repeat(2001), website: '', turnstileToken: 'token' })
 					.valid,
 			).toBe(false);
+		});
+
+		it('builds an email whose Reply-To is the visitor', () => {
+			const raw = buildContactEmail(
+				{ name: 'Test', email: 'visitor@example.com', message: 'Hello there', website: '', turnstileToken: 'token' },
+				'form@example.org',
+				'owner@example.org',
+			);
+			expect(raw).toMatch(/^Reply-To: <visitor@example\.com>\r?$/m);
+			expect(raw).toContain('Hello there');
 		});
 
 		it('marks honeypot submissions without validating their other fields', () => {

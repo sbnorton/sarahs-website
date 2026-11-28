@@ -11,9 +11,8 @@
  * Learn more at https://developers.cloudflare.com/workers/
  */
 import { EmailMessage } from 'cloudflare:email';
-import { createMimeMessage } from 'mimetext';
 import { verifyAccessJwt, type AccessIdentity } from './access';
-import { parseContactInput } from './contact';
+import { buildContactEmail, parseContactInput } from './contact';
 import { colorName, hexToHsl, mergeTags, parsePalette, suggestTags } from './photoAnalysis';
 import {
 	SHOP_SESSION_COOKIE,
@@ -296,16 +295,8 @@ async function sendContact(request: Request, env: Env, origin: string | null): P
 			return Response.json({ error: 'Spam protection failed. Please try again.' }, { status: 400, headers: corsHeaders(origin) });
 		}
 
-		const message = createMimeMessage();
-		message.setSender(env.CONTACT_FROM_EMAIL);
-		message.setRecipient(env.CONTACT_TO_EMAIL);
-		message.setSubject('Portfolio contact form submission');
-		message.setHeader('Reply-To', parsed.value.email);
-		message.addMessage({
-			contentType: 'text/plain',
-			data: `Name: ${parsed.value.name}\nEmail: ${parsed.value.email}\n\n${parsed.value.message}`,
-		});
-		await env.CONTACT_EMAIL.send(new EmailMessage(env.CONTACT_FROM_EMAIL, env.CONTACT_TO_EMAIL, message.asRaw()));
+		const raw = buildContactEmail(parsed.value, env.CONTACT_FROM_EMAIL, env.CONTACT_TO_EMAIL);
+		await env.CONTACT_EMAIL.send(new EmailMessage(env.CONTACT_FROM_EMAIL, env.CONTACT_TO_EMAIL, raw));
 
 		return Response.json({ ok: true }, { headers: corsHeaders(origin) });
 	} catch (error) {
