@@ -7,6 +7,8 @@ export interface GalleryImage {
   tags: string[];
   width: number;
   height: number;
+  /** Hex color measured at upload; shown while the photo loads. */
+  dominant_color?: string | null;
 }
 
 type Entry = Pick<GalleryImage, 'alt' | 'tags' | 'width' | 'height'>;

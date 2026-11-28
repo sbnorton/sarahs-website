@@ -25,6 +25,10 @@
 		},
 	],
 
+	// Workers AI (ResNet-50) suggests tags once per upload. ~0.23 neurons per photo, so uploads stay far
+	// inside the free 10,000 neurons/day.
+	"ai": { "binding": "AI" },
+
 	"send_email": [
 		{
 			"name": "CONTACT_EMAIL",

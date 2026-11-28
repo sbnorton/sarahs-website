@@ -3,6 +3,7 @@ import { afterEach, beforeAll, describe, it, expect, vi } from 'vitest';
 import worker from '../src/index';
 import { clearAccessKeyCache, verifyAccessJwt } from '../src/access';
 import { parseContactInput } from '../src/contact';
+import { colorName, hexToHsl, mergeTags, parsePalette, tagsFromPredictions } from '../src/photoAnalysis';
 
 // For now, you'll need to do something like this to get a correctly-typed
 // `Request` to pass to `worker.fetch()`.
@@ -106,6 +107,11 @@ describe('Photography API', () => {
 				height INTEGER,
 				tags TEXT NOT NULL DEFAULT '[]',
 				status TEXT NOT NULL DEFAULT 'pending',
+				dominant_color TEXT,
+				hue INTEGER,
+				saturation REAL,
+				lightness REAL,
+				palette TEXT NOT NULL DEFAULT '[]',
 				created_at TEXT NOT NULL DEFAULT (datetime('now'))
 			)
 		`,
@@ -159,6 +165,8 @@ describe('Photography API', () => {
 				height: null,
 				status: 'ready',
 				tags: [],
+				dominant_color: null,
+				palette: [],
 			},
 		]);
 	});
@@ -426,6 +434,73 @@ describe('Photography API', () => {
 			const statuses = [];
 			for (let attempt = 0; attempt < 6; attempt++) statuses.push((await unlock('guess', '198.51.100.99')).status);
 			expect(statuses).toEqual([401, 401, 401, 401, 401, 429]);
+		});
+	});
+
+	it('stores the measured colors and a color tag with an upload', async () => {
+		const formData = new FormData();
+		formData.set('file', new File(['image bytes'], 'fjord.jpg', { type: 'image/jpeg' }));
+		formData.set('title', 'Fjord');
+		formData.set('tags', 'Landscape');
+		formData.set('palette', JSON.stringify(['#1E4D8C', '#f0f0f0', 'not-a-color']));
+
+		const response = await SELF.fetch('https://example.com/api/admin/photos', {
+			method: 'POST',
+			headers: await adminHeaders(),
+			body: formData,
+		});
+		expect(response.status).toBe(201);
+		expect(await response.json()).toMatchObject({
+			dominant_color: '#1e4d8c',
+			palette: ['#1e4d8c', '#f0f0f0'],
+			tags: ['Landscape', 'blue'],
+		});
+
+		const row = await env.photography_metadata
+			.prepare("SELECT dominant_color, hue, saturation, lightness, palette FROM photos WHERE title = 'Fjord'")
+			.first();
+		expect(row).toMatchObject({ dominant_color: '#1e4d8c', hue: 214, palette: '["#1e4d8c","#f0f0f0"]' });
+	});
+
+	describe('photo analysis', () => {
+		it('names colors', () => {
+			expect(['#1e4d8c', '#0a0a0a', '#f5f5f5', '#808080', '#5c3a1e', '#2e8b57', '#d4a017'].map(colorName)).toEqual([
+				'blue',
+				'black',
+				'white',
+				'grey',
+				'brown',
+				'green',
+				'yellow',
+			]);
+			expect(hexToHsl('#ff0000')).toEqual({ hue: 0, saturation: 1, lightness: 0.5 });
+		});
+
+		it('turns ResNet labels into tags and a gallery category', () => {
+			expect(
+				tagsFromPredictions([
+					{ label: 'ALP', score: 0.4 },
+					{ label: 'valley, vale', score: 0.2 },
+					{ label: 'ski', score: 0.05 },
+				]),
+			).toEqual({ category: 'Landscape', tags: ['alp'] });
+			expect(tagsFromPredictions([{ label: 'tabby, tabby cat', score: 0.7 }])).toEqual({ category: 'Animals', tags: ['tabby'] });
+			expect(tagsFromPredictions([{ label: 'head cabbage', score: 0.9 }]).category).toBeNull();
+			expect(tagsFromPredictions([{ label: 'barbershop', score: 0.5 }]).category).toBe('City');
+			// Real ResNet output for the wrestling photo in the gallery.
+			expect(
+				tagsFromPredictions([
+					{ label: 'STAGE', score: 0.61 },
+					{ label: 'CAROUSEL', score: 0.15 },
+					{ label: 'BALLPLAYER', score: 0.15 },
+				]),
+			).toEqual({ category: 'Events', tags: ['stage'] });
+		});
+
+		it('validates palettes and merges tags without duplicates', () => {
+			expect(parsePalette('["#ABCDEF", "red", 3]')).toEqual(['#abcdef']);
+			expect(parsePalette('nope')).toEqual([]);
+			expect(mergeTags(['Landscape', 'evening'], ['landscape', null], ['alp'])).toEqual(['Landscape', 'evening', 'alp']);
 		});
 	});
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiUrl } from '../../lib/api';
+import { analyzeImage } from '../../lib/imageAnalysis';
 import styles from './PhotoUploader.module.css';
 
 type UploadState = 'queued' | 'uploading' | 'complete' | 'error';
@@ -11,6 +12,11 @@ interface UploadItem {
   tags: string;
   width: number;
   height: number;
+  /** Measured once here and saved with the photo. */
+  palette: string[];
+  preview: Blob | null;
+  /** Final tags (yours + automatic) returned by the server after upload. */
+  savedTags?: string[];
   progress: number;
   state: UploadState;
   error?: string;
@@ -30,14 +36,16 @@ export default function PhotoUploader() {
       Array.from(files)
         .filter((file) => isSupportedImage(file))
         .map(async (file) => {
-          const dimensions = await readImageDimensions(file);
+          const analysis = await analyzeImage(file);
           return {
             file,
             previewUrl: URL.createObjectURL(file),
             title: file.name.replace(/\.[^/.]+$/, ''),
             tags: '',
-            width: dimensions?.width ?? 3,
-            height: dimensions?.height ?? 2,
+            width: analysis?.width ?? 3,
+            height: analysis?.height ?? 2,
+            palette: analysis?.palette ?? [],
+            preview: analysis?.preview ?? null,
             progress: 0,
             state: 'queued' as const,
           };
@@ -94,6 +102,8 @@ export default function PhotoUploader() {
     formData.set('tags', item.tags);
     formData.set('width', String(item.width));
     formData.set('height', String(item.height));
+    formData.set('palette', JSON.stringify(item.palette));
+    if (item.preview) formData.set('preview', item.preview, 'preview.jpg');
 
     const request = new XMLHttpRequest();
     request.open('POST', uploadUrl);
@@ -108,8 +118,8 @@ export default function PhotoUploader() {
     request.onload = () => {
       if (request.status >= 200 && request.status < 300) {
         try {
-          const response = JSON.parse(request.responseText) as { key?: string };
-          updateItem(index, { progress: 100, state: 'complete' });
+          const response = JSON.parse(request.responseText) as { key?: string; tags?: string[] };
+          updateItem(index, { progress: 100, state: 'complete', savedTags: response.tags ?? [] });
           setUploadSummary(
             `${item.title} was uploaded successfully${response.key ? ` as ${response.key}` : ''}.`,
           );
@@ -206,6 +216,21 @@ export default function PhotoUploader() {
               <div className={styles.fileDetails}>
                 <strong>{item.file.name}</strong>
                 <span>{formatFileSize(item.file.size)}</span>
+                {item.palette.length > 0 && (
+                  <span
+                    className={styles.palette}
+                    aria-label={`Detected colors: ${item.palette.join(', ')}`}
+                  >
+                    {item.palette.map((color) => (
+                      <span
+                        key={color}
+                        className={styles.swatch}
+                        style={{ background: color }}
+                        title={color}
+                      />
+                    ))}
+                  </span>
+                )}
               </div>
               <button
                 className={styles.removeButton}
@@ -229,7 +254,7 @@ export default function PhotoUploader() {
               Tags
               <input
                 value={item.tags}
-                placeholder="landscape, evening"
+                placeholder="Optional. Automatic tags are added on upload"
                 onChange={(event) => updateItem(index, { tags: event.target.value })}
               />
             </label>
@@ -237,6 +262,9 @@ export default function PhotoUploader() {
             {item.state === 'complete' && (
               <p className={styles.success} role="status">
                 Upload complete: {item.title} is now saved to the gallery.
+                {item.savedTags && item.savedTags.length > 0 && (
+                  <> Tags: {item.savedTags.join(', ')}.</>
+                )}
               </p>
             )}
             {item.state === 'error' && <span className={styles.error}>{item.error}</span>}
@@ -268,23 +296,6 @@ export default function PhotoUploader() {
       )}
     </section>
   );
-}
-
-function readImageDimensions(file: File): Promise<{ width: number; height: number } | null> {
-  return new Promise((resolve) => {
-    const image = new window.Image();
-    const objectUrl = URL.createObjectURL(file);
-
-    image.onload = () => {
-      URL.revokeObjectURL(objectUrl);
-      resolve({ width: image.naturalWidth, height: image.naturalHeight });
-    };
-    image.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      resolve(null);
-    };
-    image.src = objectUrl;
-  });
 }
 
 function isSupportedImage(file: File): boolean {

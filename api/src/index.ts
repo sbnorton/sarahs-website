@@ -14,6 +14,7 @@ import { EmailMessage } from 'cloudflare:email';
 import { createMimeMessage } from 'mimetext';
 import { verifyAccessJwt, type AccessIdentity } from './access';
 import { parseContactInput } from './contact';
+import { colorName, hexToHsl, mergeTags, parsePalette, suggestTags } from './photoAnalysis';
 import {
 	SHOP_SESSION_COOKIE,
 	createShopSession,
@@ -226,9 +227,11 @@ async function listPhotos(url: URL, env: Env, ctx: ExecutionContext, origin: str
 	if (!photos) {
 		// D1 is the source of truth: uploads verify the R2 object exists, and deletes remove both.
 		const { results } = await env.photography_metadata
-			.prepare("SELECT id, key, title, alt, width, height, tags, status FROM photos WHERE status = 'ready' ORDER BY created_at DESC")
+			.prepare(
+				"SELECT id, key, title, alt, width, height, tags, status, dominant_color, palette FROM photos WHERE status = 'ready' ORDER BY created_at DESC",
+			)
 			.all();
-		const allPhotos = results.map((photo) => ({ ...photo, tags: parseTags(photo.tags) }));
+		const allPhotos = results.map((photo) => ({ ...photo, tags: parseTags(photo.tags), palette: parseTags(photo.palette) }));
 		photos = requestedTag ? allPhotos.filter((photo) => photo.tags.some((tag) => tag.toLocaleLowerCase() === requestedTag)) : allPhotos;
 
 		if (!requestedTag) {
@@ -340,7 +343,15 @@ async function uploadPhoto(request: Request, env: Env, origin: string | null): P
 
 		const title = textField(formData, 'title') || file.name;
 		const alt = textField(formData, 'alt') || title;
-		const tags = parseUploadTags(formData.get('tags'));
+		const manualTags = parseUploadTags(formData.get('tags'));
+		// Colors are measured by the admin page (Workers can't afford to decode full photos on the free
+		// plan's CPU budget); the Worker validates them and derives the stored values.
+		const palette = parsePalette(formData.get('palette'));
+		const dominantColor = palette[0] ?? null;
+		const hsl = dominantColor ? hexToHsl(dominantColor) : null;
+		const preview = formData.get('preview');
+		const suggestion = await suggestTags(env.AI, preview instanceof File ? preview : null);
+		const tags = mergeTags(manualTags, [suggestion.category], suggestion.tags, [dominantColor ? colorName(dominantColor) : null]);
 		const width = numberField(formData, 'width');
 		const height = numberField(formData, 'height');
 		const id = crypto.randomUUID();
@@ -357,15 +368,47 @@ async function uploadPhoto(request: Request, env: Env, origin: string | null): P
 			}
 
 			await env.photography_metadata
-				.prepare('INSERT INTO photos (id, key, title, alt, width, height, tags, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-				.bind(id, key, title, alt, width, height, JSON.stringify(tags), 'ready')
+				.prepare(
+					`INSERT INTO photos (id, key, title, alt, width, height, tags, status, dominant_color, hue, saturation, lightness, palette)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				)
+				.bind(
+					id,
+					key,
+					title,
+					alt,
+					width,
+					height,
+					JSON.stringify(tags),
+					'ready',
+					dominantColor,
+					hsl?.hue ?? null,
+					hsl?.saturation ?? null,
+					hsl?.lightness ?? null,
+					JSON.stringify(palette),
+				)
 				.run();
 		} catch (error) {
 			await env.PHOTOS_BUCKET.delete(key);
 			throw error;
 		}
 
-		return Response.json({ id, key, title, alt, width, height, tags, status: 'ready' }, { status: 201, headers: corsHeaders(origin) });
+		return Response.json(
+			{
+				id,
+				key,
+				title,
+				alt,
+				width,
+				height,
+				tags,
+				status: 'ready',
+				dominant_color: dominantColor,
+				palette,
+				suggestedCategory: suggestion.category,
+			},
+			{ status: 201, headers: corsHeaders(origin) },
+		);
 	} catch (error) {
 		console.error('Photo upload failed', error);
 		return Response.json({ error: 'Photo upload failed' }, { status: 500, headers: corsHeaders(origin) });
@@ -375,7 +418,9 @@ async function uploadPhoto(request: Request, env: Env, origin: string | null): P
 async function getPhoto(id: string, env: Env, origin: string | null): Promise<Response> {
 	try {
 		const photo = await env.photography_metadata
-			.prepare("SELECT id, key, title, alt, width, height, tags, status FROM photos WHERE id = ? AND status = 'ready'")
+			.prepare(
+				"SELECT id, key, title, alt, width, height, tags, status, dominant_color, palette FROM photos WHERE id = ? AND status = 'ready'",
+			)
 			.bind(id)
 			.first();
 
@@ -383,7 +428,7 @@ async function getPhoto(id: string, env: Env, origin: string | null): Promise<Re
 			return Response.json({ error: 'Photo not found' }, { status: 404, headers: corsHeaders(origin) });
 		}
 
-		return Response.json({ ...photo, tags: parseTags(photo.tags) }, { headers: corsHeaders(origin) });
+		return Response.json({ ...photo, tags: parseTags(photo.tags), palette: parseTags(photo.palette) }, { headers: corsHeaders(origin) });
 	} catch (error) {
 		console.error('Photo retrieval failed', error);
 		return Response.json({ error: 'Photo retrieval failed' }, { status: 500, headers: corsHeaders(origin) });
@@ -412,11 +457,14 @@ async function updatePhoto(id: string, request: Request, env: Env, origin: strin
 			.run();
 
 		const updated = await env.photography_metadata
-			.prepare('SELECT id, key, title, alt, width, height, tags, status FROM photos WHERE id = ?')
+			.prepare('SELECT id, key, title, alt, width, height, tags, status, dominant_color, palette FROM photos WHERE id = ?')
 			.bind(id)
 			.first();
 
-		return Response.json({ ...updated, tags: parseTags(updated?.tags) }, { headers: corsHeaders(origin) });
+		return Response.json(
+			{ ...updated, tags: parseTags(updated?.tags), palette: parseTags(updated?.palette) },
+			{ headers: corsHeaders(origin) },
+		);
 	} catch (error) {
 		if (error instanceof SyntaxError) {
 			return Response.json({ error: 'Request body must be valid JSON' }, { status: 400, headers: corsHeaders(origin) });
