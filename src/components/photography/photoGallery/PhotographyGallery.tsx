@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GalleryImage } from '../../../data/images';
+import { photoTags } from '../../../data/photoTags';
 import styles from './PhotographyGallery.module.css';
-import { FilterButton } from '../../ui/filterButton/FilterButton';
 import Lightbox from '../lightbox/Lightbox';
-import ColorControls from '../colorControls/ColorControls';
+import ColorControls, { type ColorArrangement } from '../colorControls/ColorControls';
 
 import { apiUrl } from '../../../lib/api';
-import { MAX_COLORS, fillColumns, sortByColor, type ColorMode } from '../../../lib/colorSort';
+import { MAX_COLORS, collectionPalette, fillColumns, sortByColor } from '../../../lib/colorSort';
 import { imageUrl, imageSrcSet, THUMB_WIDTHS } from '../../../lib/images';
 
 // Masonry layout built from real column containers. CSS `columns` was used before, but Safari
@@ -19,30 +19,53 @@ const MAX_COLUMNS = 3;
 const MOSAIC_TILE = 150;
 const MOSAIC_GAP = 6;
 
-const COLOR_MODES: ColorMode[] = ['off', 'spectrum', 'match', 'gradient'];
+const CATEGORIES = ['All', ...photoTags] as const;
+const COLOR_ARRANGEMENTS: ColorArrangement[] = ['spectrum', 'match', 'gradient'];
+// Green to blue: a gradient that finds plenty of photos in this collection.
+const DEFAULT_GRADIENT: [string, string] = ['#3f8f4a', '#2f6fb0'];
 
-/** Reads the color view from the URL, e.g. ?color=gradient&colors=3f8f4a,2f6fb0 */
-function readColorState(): { mode: ColorMode; colors: string[] } {
-  const params = new URLSearchParams(window.location.search);
-  const mode = params.get('color') as ColorMode | null;
-  const colors = (params.get('colors') ?? '')
-    .split(',')
-    .filter((value) => /^[0-9a-f]{6}$/i.test(value))
-    .map((value) => `#${value.toLowerCase()}`)
-    .slice(0, MAX_COLORS);
-  return { mode: mode && COLOR_MODES.includes(mode) ? mode : 'off', colors };
+interface ColorState {
+  arrangement: ColorArrangement;
+  matchColors: string[];
+  gradient: [string, string];
 }
 
-function writeColorState(mode: ColorMode, colors: string[]) {
+const parseColors = (value: string | null) =>
+  (value ?? '')
+    .split(',')
+    .filter((color) => /^[0-9a-f]{6}$/i.test(color))
+    .map((color) => `#${color.toLowerCase()}`)
+    .slice(0, MAX_COLORS);
+
+/** Reads a shared color view from the URL, e.g. ?color=gradient&colors=3f8f4a,2f6fb0 */
+function readColorState(): ColorState {
+  const params = new URLSearchParams(window.location.search);
+  const requested = params.get('color') as ColorArrangement | null;
+  const arrangement = requested && COLOR_ARRANGEMENTS.includes(requested) ? requested : 'natural';
+  const colors = parseColors(params.get('colors'));
+  return {
+    arrangement,
+    matchColors: arrangement === 'match' ? colors : [],
+    gradient:
+      arrangement === 'gradient' && colors.length >= 2 ? [colors[0], colors[1]] : DEFAULT_GRADIENT,
+  };
+}
+
+function writeColorState(state: ColorState) {
   const url = new URL(window.location.href);
-  if (mode === 'off') url.searchParams.delete('color');
-  else url.searchParams.set('color', mode);
-  if (mode === 'match' || mode === 'gradient') {
-    if (colors.length)
+  url.searchParams.delete('color');
+  url.searchParams.delete('colors');
+  if (state.arrangement !== 'natural') {
+    url.searchParams.set('color', state.arrangement);
+    const colors =
+      state.arrangement === 'match'
+        ? state.matchColors
+        : state.arrangement === 'gradient'
+          ? state.gradient
+          : [];
+    if (colors.length) {
       url.searchParams.set('colors', colors.map((color) => color.slice(1)).join(','));
-    else url.searchParams.delete('colors');
-  } else {
-    url.searchParams.delete('colors');
+    }
   }
   window.history.replaceState(window.history.state, '', url);
 }
@@ -94,31 +117,26 @@ interface Props {
 export default function PhotographyGallery({ images }: Props) {
   const [galleryImages, setGalleryImages] = useState(images);
   const [isLoading, setIsLoading] = useState(true);
-  const [activeTag, setActiveTag] = useState('All');
+  const [activeTag, setActiveTag] = useState<string>('All');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [colorMode, setColorMode] = useState<ColorMode>('off');
-  const [colors, setColors] = useState<string[]>([]);
+  const [colorState, setColorState] = useState<ColorState>({
+    arrangement: 'natural',
+    matchColors: [],
+    gradient: DEFAULT_GRADIENT,
+  });
+  const { arrangement, matchColors, gradient } = colorState;
 
   // Restore a shared color view (e.g. a link to a green -> blue gradient).
-  useEffect(() => {
-    const state = readColorState();
-    setColorMode(state.mode);
-    setColors(state.colors);
-  }, []);
+  useEffect(() => setColorState(readColorState()), []);
 
-  const changeColorMode = (mode: ColorMode) => {
-    setColorMode(mode);
+  const updateColor = (change: Partial<ColorState>) => {
+    const next = { ...colorState, ...change };
+    setColorState(next);
     setSelectedIndex(null);
-    writeColorState(mode, colors);
+    writeColorState(next);
   };
 
-  const changeColors = (next: string[]) => {
-    setColors(next);
-    setSelectedIndex(null);
-    writeColorState(colorMode, next);
-  };
-
-  // Fetch the gallery once; tag filtering happens locally, so filter clicks cost no requests.
+  // Fetch the gallery once; filtering and sorting happen locally, so clicks cost no requests.
   useEffect(() => {
     let isCurrent = true;
 
@@ -161,12 +179,19 @@ export default function PhotographyGallery({ images }: Props) {
     [galleryImages, activeTag],
   );
 
-  // Tag filter first, then color: "Landscape" + a green -> blue gradient works.
+  const swatches = useMemo(() => collectionPalette(galleryImages), [galleryImages]);
+
+  // Subject first, then color: "Landscape" + a green -> blue gradient works.
+  const isColorView = arrangement !== 'natural';
   const colorResult = useMemo(
-    () => sortByColor(taggedImages, colorMode, colors),
-    [taggedImages, colorMode, colors],
+    () =>
+      sortByColor(
+        taggedImages,
+        arrangement === 'natural' ? 'off' : arrangement,
+        arrangement === 'match' ? matchColors : arrangement === 'gradient' ? gradient : [],
+      ),
+    [taggedImages, arrangement, matchColors, gradient],
   );
-  const isColorView = colorMode !== 'off';
   const visibleImages = colorResult.items;
 
   const close = useCallback(() => setSelectedIndex(null), []);
@@ -174,6 +199,7 @@ export default function PhotographyGallery({ images }: Props) {
     setActiveTag(tag);
     setSelectedIndex(null);
   };
+
   const [galleryRef, columnCount] = useColumnCount(MIN_COLUMN_WIDTH, COLUMN_GAP, MAX_COLUMNS);
   const [mosaicRef, mosaicColumnCount] = useColumnCount(MOSAIC_TILE, MOSAIC_GAP, 12);
   const columns = useMemo(
@@ -189,31 +215,75 @@ export default function PhotographyGallery({ images }: Props) {
       ),
     [visibleImages, mosaicColumnCount],
   );
-  const missingColors = taggedImages.filter(
-    (image) => !Array.isArray(image.palette) || image.palette.length === 0,
-  ).length;
 
   return (
     <>
-      {isLoading && <p role="status">Loading photos…</p>}
-      <FilterButton activeFilter={activeTag} setActiveFilter={changeTag} />
+      {/* Filtering by subject on the left, sorting by color on the right. */}
+      <div className={styles.filterBar}>
+        <div className={styles.subjectGroup}>
+          <p className={styles.eyebrow} id="subject-label">
+            Subject
+          </p>
+          <nav className={styles.categories} aria-labelledby="subject-label">
+            {CATEGORIES.map((category) => (
+              <button
+                type="button"
+                key={category}
+                className={activeTag === category ? styles.activeCategory : undefined}
+                aria-pressed={activeTag === category}
+                onClick={() => changeTag(category)}
+              >
+                {category}
+              </button>
+            ))}
+          </nav>
+        </div>
+        <ColorControls
+          part="picker"
+          mode={arrangement}
+          onModeChange={(mode) => updateColor({ arrangement: mode })}
+          swatches={swatches}
+          matchColors={matchColors}
+          onMatchColorsChange={(colors) => updateColor({ matchColors: colors })}
+          gradient={gradient}
+          onGradientChange={(stops) => updateColor({ gradient: stops })}
+        />
+      </div>
+
       <ColorControls
-        mode={colorMode}
-        colors={colors}
-        onModeChange={changeColorMode}
-        onColorsChange={changeColors}
+        part="options"
+        mode={arrangement}
+        onModeChange={(mode) => updateColor({ arrangement: mode })}
+        swatches={swatches}
+        matchColors={matchColors}
+        onMatchColorsChange={(colors) => updateColor({ matchColors: colors })}
+        gradient={gradient}
+        onGradientChange={(stops) => updateColor({ gradient: stops })}
       />
 
-      {isColorView && missingColors > 0 && !isLoading && (
-        <p className={styles.note}>
-          {missingColors} {missingColors === 1 ? 'photo has' : 'photos have'} no color data yet and
-          {missingColors === 1 ? ' is' : ' are'} left out.
+      {isLoading && (
+        <p className={styles.loading} role="status">
+          Loading photos…
         </p>
       )}
-      {isColorView && visibleImages.length === 0 && !isLoading && (
-        <p className={styles.note}>
-          No photos are close to these colors yet. Try another color or fewer colors.
-        </p>
+
+      {!isLoading && visibleImages.length === 0 && (
+        <div className={styles.empty} role="status">
+          <p className={styles.emptyTitle}>
+            {isColorView
+              ? 'Too bad, there are no photos with these colors.'
+              : 'Too bad, there are no photos in this category yet.'}
+          </p>
+          <p>
+            {!isColorView
+              ? 'Try another category.'
+              : arrangement === 'gradient'
+                ? 'Try moving the start or end color, or swap them around.'
+                : activeTag !== 'All'
+                  ? `Try removing a color, or choose "All" instead of ${activeTag}.`
+                  : 'Try removing a color or picking a different one.'}
+          </p>
+        </div>
       )}
 
       {isColorView ? (
@@ -273,7 +343,7 @@ export default function PhotographyGallery({ images }: Props) {
         </div>
       )}
 
-      {selectedIndex !== null && (
+      {selectedIndex !== null && visibleImages[selectedIndex] && (
         <Lightbox
           key={visibleImages[selectedIndex].id}
           images={visibleImages}

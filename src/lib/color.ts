@@ -200,3 +200,30 @@ export function normalizePalette(value: unknown): PaletteColor[] {
   }
   return colors;
 }
+
+/** A plain name for a color, used to label swatches for screen readers and tooltips. */
+export function describeColor(hex: string): string {
+  const lab = hexToOklab(hex);
+  const { hue, chroma } = hueChroma(lab);
+  const lightness = lab[0];
+  if (chroma < 0.035) {
+    if (lightness > 0.9) return 'White';
+    if (lightness > 0.72) return 'Light grey';
+    if (lightness > 0.45) return 'Grey';
+    if (lightness > 0.25) return 'Charcoal';
+    return 'Black';
+  }
+  const shade = lightness < 0.42 ? 'Dark ' : lightness > 0.8 ? 'Pale ' : '';
+  // OKLCh hue angles: red ~25°, orange ~55°, yellow ~100°, green ~140°, cyan ~195°, blue ~255°, purple ~305°.
+  if (hue < 40 || hue >= 345) return `${shade}Red`;
+  if (hue < 70) {
+    if (chroma >= 0.11) return lightness < 0.6 ? 'Burnt orange' : 'Orange';
+    return lightness < 0.55 ? 'Brown' : 'Sand';
+  }
+  if (hue < 110) return lightness < 0.62 ? 'Olive' : chroma < 0.08 ? 'Sand' : 'Yellow';
+  if (hue < 165) return lightness < 0.5 && chroma < 0.12 ? 'Dark olive' : `${shade}Green`;
+  if (hue < 215) return `${shade}Teal`;
+  if (hue < 270) return lightness > 0.68 ? 'Sky blue' : lightness < 0.42 ? 'Navy' : 'Blue';
+  if (hue < 320) return `${shade}Purple`;
+  return `${shade}Pink`;
+}

@@ -2,6 +2,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
+  margin-top: 24px;
 }
 
 .column {
@@ -41,6 +42,7 @@
   display: flex;
   align-items: flex-start;
   gap: var(--gap);
+  margin-top: 24px;
 }
 
 .mosaicColumn {
@@ -56,6 +58,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--tile), 1fr));
   gap: var(--gap);
+  margin-top: 24px;
 }
 
 .tile {
@@ -81,7 +84,100 @@
   transform: scale(1.04);
 }
 
-.note {
-  margin: 0 0 1rem;
+/* Subject filter (left) and color sorting (right) share one row. */
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 40px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.subjectGroup {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Small labels above each group of controls. */
+.eyebrow {
+  display: flex;
+  align-items: center;
+  height: 18px;
+  margin: 0 0 10px;
   color: var(--muted);
+  font-family: 'Poppins:SemiBold', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.loading {
+  margin: 24px 0 0;
+  color: var(--muted);
+  font-family: 'Roboto:Regular', sans-serif;
+  font-size: 12px;
+}
+
+.categories {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.categories::-webkit-scrollbar {
+  display: none;
+}
+
+.categories button {
+  flex: 0 0 auto;
+  padding: 11px 24px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: 'Poppins:Regular', sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    background 180ms ease,
+    color 180ms ease;
+}
+
+.categories button:hover:not(.activeCategory) {
+  background: color-mix(in srgb, var(--surface) 80%, var(--ink));
+}
+
+.categories button.activeCategory {
+  background: var(--primary);
+  color: var(--paper);
+}
+
+.empty {
+  margin: 24px 0 0;
+  padding: 22px 18px;
+  border: 1px dashed var(--border);
+  border-radius: 5px;
+  color: var(--muted);
+  font-family: 'Roboto:Regular', sans-serif;
+  font-size: 13px;
+}
+
+.empty p {
+  margin: 0;
+}
+
+.emptyTitle {
+  margin-bottom: 6px !important;
+  color: var(--ink);
+  font-family: 'Poppins:Regular', sans-serif;
+  font-size: 15px;
+}
+
+@media (max-width: 760px) {
+  .categories button {
+    padding: 10px 18px;
+    font-size: 12px;
+  }
 }
