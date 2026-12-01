@@ -2,6 +2,7 @@ import {
   gradientPath,
   hexToOklab,
   hueChroma,
+  labDistance,
   matchDistance,
   normalizePalette,
   type Lab,
@@ -165,4 +166,35 @@ export function fillColumns<T>(items: T[], columnCount: number): T[][] {
   for (let index = 0; index < items.length; index += rows)
     columns.push(items.slice(index, index + rows));
   return columns;
+}
+
+/**
+ * Swatches built from the colors that actually appear in the photos, so every swatch finds
+ * something. Large colors from many photos are merged into distinct swatches, ordered around
+ * the color wheel with greys last.
+ */
+export function collectionPalette(items: ColorSortable[], maxSwatches = 12): string[] {
+  const MERGE_DISTANCE = 0.09;
+  const clusters: { lab: Lab; weight: number; hex: string }[] = [];
+  for (const item of items) {
+    for (const entry of normalizePalette(item.palette)) {
+      if (entry.share < 0.1) continue;
+      const lab = hexToOklab(entry.color);
+      const near = clusters.find((cluster) => labDistance(cluster.lab, lab) < MERGE_DISTANCE);
+      if (near) near.weight += entry.share;
+      else clusters.push({ lab, weight: entry.share, hex: entry.color });
+    }
+  }
+  return clusters
+    .sort((a, b) => b.weight - a.weight)
+    .slice(0, maxSwatches)
+    .map((cluster) => {
+      const { hue, chroma } = hueChroma(cluster.lab);
+      return {
+        hex: cluster.hex,
+        key: chroma < NEUTRAL_CHROMA ? 1000 + (1 - cluster.lab[0]) : (hue - 350 + 360) % 360,
+      };
+    })
+    .sort((a, b) => a.key - b.key)
+    .map((swatch) => swatch.hex);
 }

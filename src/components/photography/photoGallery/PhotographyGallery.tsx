@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GalleryImage } from '../../../data/images';
+import { photoTags } from '../../../data/photoTags';
 import styles from './PhotographyGallery.module.css';
-import { FilterButton } from '../../ui/filterButton/FilterButton';
 import Lightbox from '../lightbox/Lightbox';
-import ColorControls from '../colorControls/ColorControls';
+import ColorControls, { type ColorArrangement } from '../colorControls/ColorControls';
 
 import { apiUrl } from '../../../lib/api';
-import { MAX_COLORS, fillColumns, sortByColor, type ColorMode } from '../../../lib/colorSort';
+import { MAX_COLORS, collectionPalette, fillColumns, sortByColor } from '../../../lib/colorSort';
 import { imageUrl, imageSrcSet, THUMB_WIDTHS } from '../../../lib/images';
 
 // Masonry layout built from real column containers. CSS `columns` was used before, but Safari
@@ -19,30 +19,57 @@ const MAX_COLUMNS = 3;
 const MOSAIC_TILE = 150;
 const MOSAIC_GAP = 6;
 
-const COLOR_MODES: ColorMode[] = ['off', 'spectrum', 'match', 'gradient'];
+const CATEGORIES = ['All', ...photoTags] as const;
+const ARRANGEMENTS: ColorArrangement[] = ['spectrum', 'match', 'gradient'];
+// Green to blue: a gradient that finds plenty of photos in this collection.
+const DEFAULT_GRADIENT: [string, string] = ['#3f8f4a', '#2f6fb0'];
 
-/** Reads the color view from the URL, e.g. ?color=gradient&colors=3f8f4a,2f6fb0 */
-function readColorState(): { mode: ColorMode; colors: string[] } {
-  const params = new URLSearchParams(window.location.search);
-  const mode = params.get('color') as ColorMode | null;
-  const colors = (params.get('colors') ?? '')
-    .split(',')
-    .filter((value) => /^[0-9a-f]{6}$/i.test(value))
-    .map((value) => `#${value.toLowerCase()}`)
-    .slice(0, MAX_COLORS);
-  return { mode: mode && COLOR_MODES.includes(mode) ? mode : 'off', colors };
+type GalleryView = 'subjects' | 'color';
+
+interface ViewState {
+  view: GalleryView;
+  arrangement: ColorArrangement;
+  matchColors: string[];
+  gradient: [string, string];
 }
 
-function writeColorState(mode: ColorMode, colors: string[]) {
+const parseColors = (value: string | null) =>
+  (value ?? '')
+    .split(',')
+    .filter((color) => /^[0-9a-f]{6}$/i.test(color))
+    .map((color) => `#${color.toLowerCase()}`)
+    .slice(0, MAX_COLORS);
+
+/** Reads a shared view from the URL, e.g. ?color=gradient&colors=3f8f4a,2f6fb0 */
+function readViewState(): ViewState {
+  const params = new URLSearchParams(window.location.search);
+  const arrangement = params.get('color') as ColorArrangement | null;
+  const colors = parseColors(params.get('colors'));
+  const isColorView = arrangement !== null && ARRANGEMENTS.includes(arrangement);
+  return {
+    view: isColorView ? 'color' : 'subjects',
+    arrangement: isColorView ? arrangement : 'spectrum',
+    matchColors: arrangement === 'match' ? colors : [],
+    gradient:
+      arrangement === 'gradient' && colors.length >= 2 ? [colors[0], colors[1]] : DEFAULT_GRADIENT,
+  };
+}
+
+function writeViewState(state: ViewState) {
   const url = new URL(window.location.href);
-  if (mode === 'off') url.searchParams.delete('color');
-  else url.searchParams.set('color', mode);
-  if (mode === 'match' || mode === 'gradient') {
-    if (colors.length)
+  url.searchParams.delete('color');
+  url.searchParams.delete('colors');
+  if (state.view === 'color') {
+    url.searchParams.set('color', state.arrangement);
+    const colors =
+      state.arrangement === 'match'
+        ? state.matchColors
+        : state.arrangement === 'gradient'
+          ? state.gradient
+          : [];
+    if (colors.length) {
       url.searchParams.set('colors', colors.map((color) => color.slice(1)).join(','));
-    else url.searchParams.delete('colors');
-  } else {
-    url.searchParams.delete('colors');
+    }
   }
   window.history.replaceState(window.history.state, '', url);
 }
@@ -94,31 +121,27 @@ interface Props {
 export default function PhotographyGallery({ images }: Props) {
   const [galleryImages, setGalleryImages] = useState(images);
   const [isLoading, setIsLoading] = useState(true);
-  const [activeTag, setActiveTag] = useState('All');
+  const [activeTag, setActiveTag] = useState<string>('All');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-  const [colorMode, setColorMode] = useState<ColorMode>('off');
-  const [colors, setColors] = useState<string[]>([]);
+  const [viewState, setViewState] = useState<ViewState>({
+    view: 'subjects',
+    arrangement: 'spectrum',
+    matchColors: [],
+    gradient: DEFAULT_GRADIENT,
+  });
+  const { view, arrangement, matchColors, gradient } = viewState;
 
-  // Restore a shared color view (e.g. a link to a green -> blue gradient).
-  useEffect(() => {
-    const state = readColorState();
-    setColorMode(state.mode);
-    setColors(state.colors);
-  }, []);
+  // Restore a shared view (e.g. a link to a green -> blue gradient).
+  useEffect(() => setViewState(readViewState()), []);
 
-  const changeColorMode = (mode: ColorMode) => {
-    setColorMode(mode);
+  const updateView = (change: Partial<ViewState>) => {
+    const next = { ...viewState, ...change };
+    setViewState(next);
     setSelectedIndex(null);
-    writeColorState(mode, colors);
+    writeViewState(next);
   };
 
-  const changeColors = (next: string[]) => {
-    setColors(next);
-    setSelectedIndex(null);
-    writeColorState(colorMode, next);
-  };
-
-  // Fetch the gallery once; tag filtering happens locally, so filter clicks cost no requests.
+  // Fetch the gallery once; filtering and sorting happen locally, so clicks cost no requests.
   useEffect(() => {
     let isCurrent = true;
 
@@ -161,12 +184,21 @@ export default function PhotographyGallery({ images }: Props) {
     [galleryImages, activeTag],
   );
 
-  // Tag filter first, then color: "Landscape" + a green -> blue gradient works.
+  const swatches = useMemo(() => collectionPalette(galleryImages), [galleryImages]);
+
+  // The subject stays applied in the color view: "Landscape" + a green -> blue gradient works.
   const colorResult = useMemo(
-    () => sortByColor(taggedImages, colorMode, colors),
-    [taggedImages, colorMode, colors],
+    () =>
+      view === 'color'
+        ? sortByColor(
+            taggedImages,
+            arrangement,
+            arrangement === 'match' ? matchColors : arrangement === 'gradient' ? gradient : [],
+          )
+        : { items: taggedImages, flow: 'rows' as const },
+    [taggedImages, view, arrangement, matchColors, gradient],
   );
-  const isColorView = colorMode !== 'off';
+  const isColorView = view === 'color';
   const visibleImages = colorResult.items;
 
   const close = useCallback(() => setSelectedIndex(null), []);
@@ -174,6 +206,7 @@ export default function PhotographyGallery({ images }: Props) {
     setActiveTag(tag);
     setSelectedIndex(null);
   };
+
   const [galleryRef, columnCount] = useColumnCount(MIN_COLUMN_WIDTH, COLUMN_GAP, MAX_COLUMNS);
   const [mosaicRef, mosaicColumnCount] = useColumnCount(MOSAIC_TILE, MOSAIC_GAP, 12);
   const columns = useMemo(
@@ -195,24 +228,79 @@ export default function PhotographyGallery({ images }: Props) {
 
   return (
     <>
-      {isLoading && <p role="status">Loading photos…</p>}
-      <FilterButton activeFilter={activeTag} setActiveFilter={changeTag} />
-      <ColorControls
-        mode={colorMode}
-        colors={colors}
-        onModeChange={changeColorMode}
-        onColorsChange={changeColors}
-      />
+      <nav className={styles.viewSwitcher} aria-label="Gallery view">
+        <button
+          type="button"
+          className={!isColorView ? styles.activeView : undefined}
+          aria-pressed={!isColorView}
+          onClick={() => updateView({ view: 'subjects' })}
+        >
+          Browse by subject
+        </button>
+        <button
+          type="button"
+          className={isColorView ? styles.activeView : undefined}
+          aria-pressed={isColorView}
+          onClick={() => updateView({ view: 'color' })}
+        >
+          Arrange by color
+        </button>
+      </nav>
 
-      {isColorView && missingColors > 0 && !isLoading && (
-        <p className={styles.note}>
-          {missingColors} {missingColors === 1 ? 'photo has' : 'photos have'} no color data yet and
-          {missingColors === 1 ? ' is' : ' are'} left out.
-        </p>
+      {!isColorView && (
+        <nav className={styles.categories} aria-label="Photography categories">
+          {CATEGORIES.map((category) => (
+            <button
+              type="button"
+              key={category}
+              className={activeTag === category ? styles.activeCategory : undefined}
+              aria-pressed={activeTag === category}
+              onClick={() => changeTag(category)}
+            >
+              {category}
+            </button>
+          ))}
+        </nav>
       )}
+
+      {isColorView && (
+        <ColorControls
+          mode={arrangement}
+          onModeChange={(mode) => updateView({ arrangement: mode })}
+          swatches={swatches}
+          matchColors={matchColors}
+          onMatchColorsChange={(colors) => updateView({ matchColors: colors })}
+          gradient={gradient}
+          onGradientChange={(stops) => updateView({ gradient: stops })}
+        />
+      )}
+
+      <div className={styles.resultBar} aria-live="polite">
+        {isLoading ? (
+          <span>Loading photos…</span>
+        ) : (
+          <span>
+            {visibleImages.length} {visibleImages.length === 1 ? 'photograph' : 'photographs'}
+            {isColorView && missingColors > 0 && ` · ${missingColors} without color data`}
+          </span>
+        )}
+        {isColorView && activeTag !== 'All' && (
+          <button
+            type="button"
+            className={styles.subjectChip}
+            onClick={() => changeTag('All')}
+            aria-label={`Showing ${activeTag} only. Show all subjects`}
+          >
+            {activeTag} <span aria-hidden="true">×</span>
+          </button>
+        )}
+      </div>
+
       {isColorView && visibleImages.length === 0 && !isLoading && (
-        <p className={styles.note}>
-          No photos are close to these colors yet. Try another color or fewer colors.
+        <p className={styles.empty}>
+          {arrangement === 'gradient'
+            ? 'No photographs lie close to this gradient yet. Try moving the start or end color.'
+            : 'No photographs contain all of these colors. Try removing one.'}
         </p>
       )}
 
@@ -273,7 +361,7 @@ export default function PhotographyGallery({ images }: Props) {
         </div>
       )}
 
-      {selectedIndex !== null && (
+      {selectedIndex !== null && visibleImages[selectedIndex] && (
         <Lightbox
           key={visibleImages[selectedIndex].id}
           images={visibleImages}

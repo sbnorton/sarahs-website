@@ -81,7 +81,132 @@
   transform: scale(1.04);
 }
 
-.note {
+/* View switcher and categories, from the Figma photography page. */
+.viewSwitcher {
+  display: flex;
+  gap: clamp(28px, 4vw, 64px);
+  margin-top: clamp(40px, 6vw, 80px);
+  border-bottom: 1px solid var(--border);
+}
+
+.viewSwitcher button {
+  position: relative;
+  padding: 0 0 17px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-family: 'Poppins:Regular', sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.viewSwitcher button::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: var(--primary);
+  content: '';
+  opacity: 0;
+  transform: scaleX(0.6);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.viewSwitcher button.activeView {
+  color: var(--ink);
+}
+
+.viewSwitcher button.activeView::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.categories {
+  display: flex;
+  gap: 12px;
+  margin: 42px 0 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.categories::-webkit-scrollbar {
+  display: none;
+}
+
+.categories button {
+  flex: 0 0 auto;
+  padding: 16px 32px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: 'Poppins:Regular', sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  transition:
+    background 180ms ease,
+    color 180ms ease;
+}
+
+.categories button:hover:not(.activeCategory) {
+  background: color-mix(in srgb, var(--surface) 80%, var(--ink));
+}
+
+.categories button.activeCategory {
+  background: var(--primary);
+  color: var(--paper);
+}
+
+.resultBar {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  min-height: 30px;
+  margin: 28px 0 16px;
+  color: var(--muted);
+  font-family: 'Roboto:Regular', sans-serif;
+  font-size: 12px;
+}
+
+.subjectChip {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: 'Poppins:Regular', sans-serif;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.subjectChip:hover {
+  background: color-mix(in srgb, var(--surface) 80%, var(--ink));
+}
+
+.empty {
   margin: 0 0 1rem;
   color: var(--muted);
+  font-family: 'Roboto:Regular', sans-serif;
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .viewSwitcher {
+    margin-top: 40px;
+  }
+
+  .categories {
+    margin-top: 34px;
+  }
+
+  .categories button {
+    padding: 13px 22px;
+    font-size: 12px;
+  }
 }
