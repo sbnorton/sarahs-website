@@ -84,8 +84,25 @@
   transform: scale(1.04);
 }
 
-/* Subject pills and the small labels above each row of controls. */
+/* Subject filter (left) and color sorting (right) share one row. */
+.filterBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 40px;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.subjectGroup {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Small labels above each group of controls. */
 .eyebrow {
+  display: flex;
+  align-items: center;
+  height: 18px;
   margin: 0 0 10px;
   color: var(--muted);
   font-family: 'Poppins:SemiBold', sans-serif;

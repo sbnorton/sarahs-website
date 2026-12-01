@@ -218,24 +218,40 @@ export default function PhotographyGallery({ images }: Props) {
 
   return (
     <>
-      <p className={styles.eyebrow} id="subject-label">
-        Subject
-      </p>
-      <nav className={styles.categories} aria-labelledby="subject-label">
-        {CATEGORIES.map((category) => (
-          <button
-            type="button"
-            key={category}
-            className={activeTag === category ? styles.activeCategory : undefined}
-            aria-pressed={activeTag === category}
-            onClick={() => changeTag(category)}
-          >
-            {category}
-          </button>
-        ))}
-      </nav>
+      {/* Filtering by subject on the left, sorting by color on the right. */}
+      <div className={styles.filterBar}>
+        <div className={styles.subjectGroup}>
+          <p className={styles.eyebrow} id="subject-label">
+            Subject
+          </p>
+          <nav className={styles.categories} aria-labelledby="subject-label">
+            {CATEGORIES.map((category) => (
+              <button
+                type="button"
+                key={category}
+                className={activeTag === category ? styles.activeCategory : undefined}
+                aria-pressed={activeTag === category}
+                onClick={() => changeTag(category)}
+              >
+                {category}
+              </button>
+            ))}
+          </nav>
+        </div>
+        <ColorControls
+          part="picker"
+          mode={arrangement}
+          onModeChange={(mode) => updateColor({ arrangement: mode })}
+          swatches={swatches}
+          matchColors={matchColors}
+          onMatchColorsChange={(colors) => updateColor({ matchColors: colors })}
+          gradient={gradient}
+          onGradientChange={(stops) => updateColor({ gradient: stops })}
+        />
+      </div>
 
       <ColorControls
+        part="options"
         mode={arrangement}
         onModeChange={(mode) => updateColor({ arrangement: mode })}
         swatches={swatches}
