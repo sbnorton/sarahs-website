@@ -30,6 +30,8 @@ export interface ColorSortResult<T> {
 /** How close (in OKLab) a photo color must be to count as matching or lying on a gradient. */
 const MATCH_RADIUS = 0.15;
 const MIN_MATCH_SCORE = 0.18;
+/** With several colors chosen, each one must reach at least this on its own. */
+const MIN_COLOR_PRESENCE = 0.12;
 const GRADIENT_MAX_DISTANCE = 0.07;
 /** Colors covering less of the photo than this are ignored for gradients (a tiny red boat). */
 const MIN_GRADIENT_SHARE = 0.15;
@@ -93,9 +95,10 @@ function match<T>(photos: Analyzed<T>[], targets: Lab[]): T[] {
         perTarget.reduce((product, value) => product * Math.max(value, 0.001), 1),
         1 / targets.length,
       );
-      return { item: photo.item, score };
+      // Every chosen color must really be in the photo; strong colors can't carry a missing one.
+      return { item: photo.item, score, weakest: Math.min(...perTarget) };
     })
-    .filter((entry) => entry.score >= MIN_MATCH_SCORE)
+    .filter((entry) => entry.score >= MIN_MATCH_SCORE && entry.weakest >= MIN_COLOR_PRESENCE)
     .sort((a, b) => b.score - a.score)
     .map((entry) => entry.item);
 }

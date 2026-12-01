@@ -222,9 +222,6 @@ export default function PhotographyGallery({ images }: Props) {
       ),
     [visibleImages, mosaicColumnCount],
   );
-  const missingColors = taggedImages.filter(
-    (image) => !Array.isArray(image.palette) || image.palette.length === 0,
-  ).length;
 
   return (
     <>
@@ -275,33 +272,39 @@ export default function PhotographyGallery({ images }: Props) {
         />
       )}
 
-      <div className={styles.resultBar} aria-live="polite">
-        {isLoading ? (
-          <span>Loading photos…</span>
-        ) : (
-          <span>
-            {visibleImages.length} {visibleImages.length === 1 ? 'photograph' : 'photographs'}
-            {isColorView && missingColors > 0 && ` · ${missingColors} without color data`}
-          </span>
-        )}
-        {isColorView && activeTag !== 'All' && (
-          <button
-            type="button"
-            className={styles.subjectChip}
-            onClick={() => changeTag('All')}
-            aria-label={`Showing ${activeTag} only. Show all subjects`}
-          >
-            {activeTag} <span aria-hidden="true">×</span>
-          </button>
-        )}
-      </div>
+      {(isLoading || (isColorView && activeTag !== 'All')) && (
+        <div className={styles.resultBar}>
+          {isLoading && <span role="status">Loading photos…</span>}
+          {isColorView && activeTag !== 'All' && (
+            <button
+              type="button"
+              className={styles.subjectChip}
+              onClick={() => changeTag('All')}
+              aria-label={`Showing ${activeTag} only. Show all subjects`}
+            >
+              {activeTag} <span aria-hidden="true">×</span>
+            </button>
+          )}
+        </div>
+      )}
 
-      {isColorView && visibleImages.length === 0 && !isLoading && (
-        <p className={styles.empty}>
-          {arrangement === 'gradient'
-            ? 'No photographs lie close to this gradient yet. Try moving the start or end color.'
-            : 'No photographs contain all of these colors. Try removing one.'}
-        </p>
+      {!isLoading && visibleImages.length === 0 && (
+        <div className={styles.empty} role="status">
+          <p className={styles.emptyTitle}>
+            {isColorView
+              ? 'Too bad, there are no photos with these colors.'
+              : 'Too bad, there are no photos in this category yet.'}
+          </p>
+          <p>
+            {!isColorView
+              ? 'Try another category.'
+              : arrangement === 'gradient'
+                ? 'Try moving the start or end color, or swap them around.'
+                : activeTag !== 'All'
+                  ? `Try removing a color, or show all subjects instead of only ${activeTag}.`
+                  : 'Try removing a color or picking a different one.'}
+          </p>
+        </div>
       )}
 
       {isColorView ? (
