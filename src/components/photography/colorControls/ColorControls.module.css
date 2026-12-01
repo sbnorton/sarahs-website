@@ -1,23 +1,33 @@
-/* Based on the Figma "Photography color sorting" styles. Colors use the site theme tokens, which in
-   dark mode match the Figma palette (#151a1d background, #9bcddd accent). */
+/* Based on the Figma "Photography color sorting" styles, scaled down to sit with the rest of the
+   site. Colors use the site theme tokens, which in dark mode match the Figma palette. The toolbar
+   spans the full content width, so its edges line up with the tabs above and the photos below. */
 
 .toolbar {
-  max-width: 980px;
-  padding-top: 34px;
+  padding-top: 24px;
+}
+
+.eyebrow {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-family: 'Poppins:SemiBold', sans-serif;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .modes {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .mode {
   display: grid;
-  grid-template-rows: 28px auto;
-  gap: 16px;
-  padding: 18px 16px;
-  border: 1px solid transparent;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
   border-radius: 5px;
   background: transparent;
   color: var(--ink);
@@ -29,12 +39,12 @@
 }
 
 .mode:hover:not(.active) {
-  background: color-mix(in srgb, var(--primary) 7%, transparent);
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
 }
 
 .mode.active {
-  border-color: color-mix(in srgb, var(--primary) 55%, transparent);
-  background: color-mix(in srgb, var(--ink) 3.5%, transparent);
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 7%, transparent);
 }
 
 .mode:focus-visible {
@@ -42,12 +52,22 @@
   outline-offset: 2px;
 }
 
-.sampleBar {
-  align-self: center;
+.sample {
+  display: flex;
+  align-items: center;
+  height: 20px;
+}
+
+.sampleNatural {
   width: 100%;
-  max-width: 210px;
-  height: 5px;
-  border-radius: 5px;
+  height: 1px;
+  background: repeating-linear-gradient(90deg, var(--muted) 0 2px, transparent 2px 8px);
+}
+
+.sampleBar {
+  width: 100%;
+  height: 4px;
+  border-radius: 4px;
 }
 
 .sampleDots {
@@ -57,34 +77,33 @@
 
 .sampleDots i {
   display: block;
-  width: 28px;
-  height: 28px;
+  width: 20px;
+  height: 20px;
   border: 2px solid var(--paper);
   border-radius: 50%;
 }
 
 .sampleDots i + i {
-  margin-left: -12px;
+  margin-left: -8px;
 }
 
 .modeCopy {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .modeCopy strong {
   font-family: 'Poppins:Regular', sans-serif;
-  font-size: clamp(17px, 1.6vw, 23px);
+  font-size: 15px;
   font-weight: 400;
 }
 
 .modeCopy small {
-  max-width: 245px;
   color: var(--muted);
   font-family: 'Roboto:Regular', sans-serif;
   font-size: 11px;
-  line-height: 1.55;
+  line-height: 1.45;
 }
 
 .mode.active .modeCopy strong {
@@ -92,41 +111,40 @@
 }
 
 .controls {
-  min-height: 86px;
-  margin-top: 25px;
-  padding: 20px 22px;
-  background: color-mix(in srgb, var(--ink) 2.5%, transparent);
+  margin-top: 8px;
+  padding: 14px 16px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--ink) 3%, transparent);
 }
 
 .hint {
   margin: 0;
   color: var(--muted);
   font-family: 'Roboto:Regular', sans-serif;
-  font-size: 12px;
-  line-height: 1.6;
+  font-size: 11px;
+  line-height: 1.55;
 }
 
 .label {
-  margin: 0 0 7px;
+  margin: 0 0 4px;
   font-family: 'Poppins:Regular', sans-serif;
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .spectrum {
   display: grid;
-  grid-template-columns: minmax(280px, 1fr) minmax(220px, 0.5fr);
-  gap: 45px;
+  grid-template-columns: minmax(220px, 1fr) minmax(200px, 0.6fr);
+  gap: 32px;
   align-items: center;
-  min-height: 46px;
 }
 
 .spectrumBar {
-  height: 14px;
+  height: 8px;
   border-radius: 999px;
 }
 
 .selection {
-  margin: 10px 0 0;
+  margin: 6px 0 0;
   color: var(--muted);
   font-family: 'Roboto:Regular', sans-serif;
   font-size: 11px;
@@ -134,23 +152,21 @@
 
 .match {
   display: grid;
-  grid-template-columns: minmax(180px, 0.45fr) 1fr;
-  gap: 45px;
-  align-items: start;
-  justify-content: space-between;
-  min-height: 46px;
+  grid-template-columns: minmax(180px, 0.4fr) 1fr;
+  gap: 32px;
+  align-items: center;
 }
 
 .palette {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
   align-items: center;
 }
 
 .swatch {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   padding: 0;
   border: 0 solid var(--paper);
   border-radius: 50%;
@@ -182,13 +198,14 @@
   display: inline-flex;
   gap: 6px;
   align-items: center;
+  margin-left: 4px;
 }
 
 .customPicker {
   position: relative;
   display: grid;
-  width: 58px;
-  height: 34px;
+  width: 52px;
+  height: 28px;
   place-items: center;
   border: 1px solid var(--border);
   border-radius: 4px;
@@ -211,7 +228,7 @@
   display: inline-flex;
   gap: 6px;
   align-items: center;
-  padding: 0 0 3px;
+  padding: 0 0 2px;
   border: 0;
   border-bottom: 1px solid currentColor;
   background: none;
@@ -232,36 +249,33 @@
 
 .textButton i {
   display: block;
-  width: 10px;
-  height: 10px;
+  width: 9px;
+  height: 9px;
   border-radius: 50%;
 }
 
 .gradient {
   display: grid;
   grid-template-columns: auto minmax(200px, 1fr) auto auto;
-  gap: 24px;
-  align-items: start;
-}
-
-.gradient > .textButton {
-  align-self: center;
+  gap: 18px;
+  align-items: center;
 }
 
 .stop {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  align-items: center;
+  gap: 4px;
   color: var(--muted);
   font-family: 'Roboto:Regular', sans-serif;
-  font-size: 10px;
+  font-size: 9px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .stop input[type='color'] {
-  width: 46px;
-  height: 46px;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: 1px solid var(--border);
   border-radius: 50%;
@@ -271,7 +285,7 @@
 }
 
 .stop input[type='color']::-webkit-color-swatch-wrapper {
-  padding: 4px;
+  padding: 3px;
 }
 
 .stop input[type='color']::-webkit-color-swatch {
@@ -284,49 +298,44 @@
   border-radius: 50%;
 }
 
-.track {
-  padding-top: 20px;
-}
-
 .track > div {
-  height: 14px;
-  margin-bottom: 15px;
+  height: 8px;
+  margin-bottom: 8px;
   border-radius: 999px;
 }
 
 @media (max-width: 760px) {
   .toolbar {
-    padding-top: 28px;
+    padding-top: 20px;
   }
 
   .modes {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
   }
 
   .mode {
-    grid-template-columns: 72px 1fr;
-    grid-template-rows: auto;
-    align-items: center;
-    gap: 14px;
-    padding: 13px 8px;
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .sample {
+    width: 48px;
   }
 
   .controls {
-    margin-top: 18px;
-    padding: 18px 14px;
+    padding: 14px 12px;
   }
 
   .match,
   .spectrum {
     grid-template-columns: 1fr;
-    flex-direction: column;
-    gap: 28px;
-    align-items: flex-start;
+    gap: 16px;
   }
 
   .gradient {
     grid-template-columns: auto minmax(120px, 1fr) auto;
-    gap: 14px;
+    gap: 12px;
   }
 
   .gradient > .textButton {
