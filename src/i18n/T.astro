@@ -1,0 +1,23 @@
+---
+/**
+ * Static text in every language. All versions are in the HTML and CSS in global.css hides the
+ * inactive ones, so text switches instantly and never flashes the wrong language on load.
+ *
+ *   <T get={(t) => t.about.eyebrow} />
+ */
+import { LANGUAGES, dictionaries, type Dictionary } from "./translations";
+
+interface Props {
+  get: (t: Dictionary) => string;
+}
+
+const { get } = Astro.props;
+---
+
+{
+  LANGUAGES.map(({ id }) => (
+    <span lang={id} data-lang={id}>
+      {get(dictionaries[id])}
+    </span>
+  ))
+}

@@ -2,42 +2,31 @@
 import SiteLayout from "../../layouts/Layout.astro";
 import ContactForm from "../../components/contact/ContactForm";
 import styles from "./page.module.css";
+import T from "../../i18n/T.astro";
 ---
 
-<SiteLayout title="About | Sarah Norton">
+<SiteLayout title={(t) => t.titles.about}>
   <article class={styles.aboutPage}>
     <div class={styles.pageIntro}>
-      <p class="eyebrow">About me</p>
+      <p class="eyebrow"><T get={(t) => t.about.eyebrow} /></p>
       <h1 class="title">Sarah Norton</h1>
-      <p class="subtitle">Developer and photographer, based in Norway.</p>
+      <p class="subtitle"><T get={(t) => t.about.subtitle} /></p>
     </div>
 
     <div class={styles.aboutCard}>
       <div class={styles.contentColumn}>
         <div>
-          <h2 class={styles.hello}>Hi!</h2>
+          <h2 class={styles.hello}><T get={(t) => t.about.hello} /></h2>
           <p class={styles.nameIntro}>
-            <strong>I'm Sarah! </strong>
-            <span class={styles.muted}>
-              Here is a little more about me, the person behind this website:).</span
-            >
+            <strong><T get={(t) => t.about.name} /></strong>
+            <span class={styles.muted}><T get={(t) => t.about.intro} /></span>
           </p>
           <div class={styles.bio}>
-            <p>
-              I'm currently in my final year of a Master's Degree in Computer
-              Science at NTNU. In high school, I majored in Media and
-              Communication, and I like being creative, through everything from
-              programming to photograpy.
-            </p>
-            <p>
-              My projects range from mobile development and visual computing to
-              brand, interface, and photographic work.
-            </p>
-              <p>
-                Feel free to reach out if you have any questions!
-              </p>
+            <p><T get={(t) => t.about.bio1} /></p>
+            <p><T get={(t) => t.about.bio2} /></p>
+            <p><T get={(t) => t.about.bio3} /></p>
             <p class={styles.emphasis}>
-              And no: I am not related to Graham Norton.
+              <T get={(t) => t.about.notRelated} />
             </p>
           </div>
         </div>
@@ -47,7 +36,7 @@ import styles from "./page.module.css";
           <div class={styles.actions}>
             <ContactForm client:load />
             <div class={styles.connect}>
-              <p class={styles.connectLabel}>Find me on</p>
+              <p class={styles.connectLabel}><T get={(t) => t.about.findMe} /></p>
               <div class={styles.links}>
                 <a href="https://github.com/sbnorton">GitHub</a>
                 <a href="https://linkedin.com/in/sarah-norton-82905b310">LinkedIn</a>

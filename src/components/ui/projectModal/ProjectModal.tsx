@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import type { Project } from '../../../data/programmingProjects';
+import { localizeProject, type Project } from '../../../data/programmingProjects';
 import styles from './ProjectModal.module.css';
+import { useLanguage } from '../../../i18n/language';
 
 interface Props {
   project: Project;
@@ -10,9 +11,11 @@ interface Props {
 
 type Slide = { type: 'video'; src: string } | { type: 'image'; src: string; alt: string };
 
-export default function ProjectModal({ project, onClose }: Props) {
+export default function ProjectModal({ project: original, onClose }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const [index, setIndex] = useState(0);
+  const { language, t } = useLanguage();
+  const project = useMemo(() => localizeProject(original, language), [original, language]);
 
   // Video first (if any), then every screenshot
   const slides = useMemo<Slide[]>(() => {
@@ -22,11 +25,11 @@ export default function ProjectModal({ project, onClose }: Props) {
       result.push({
         type: 'image',
         src,
-        alt: `${project.title} screenshot ${i + 1}`,
+        alt: t.projects.screenshot(project.title, i + 1),
       }),
     );
     return result;
-  }, [project]);
+  }, [project, t]);
 
   const count = slides.length;
   const slide = slides[index];
@@ -73,7 +76,7 @@ export default function ProjectModal({ project, onClose }: Props) {
           type="button"
           className={styles.close}
           onClick={onClose}
-          aria-label="Close project details"
+          aria-label={t.projects.close}
         >
           ×
         </button>
@@ -93,14 +96,14 @@ export default function ProjectModal({ project, onClose }: Props) {
                 className={styles.mediaCarousel}
                 role="group"
                 aria-roledescription="carousel"
-                aria-label={`${project.title} media`}
+                aria-label={t.projects.media(project.title)}
               >
                 <div className={styles.mediaViewport}>
                   {slide.type === 'video' ? (
                     <div className={styles.videoFrame}>
                       <iframe
                         src={slide.src}
-                        title={`${project.title} demo video`}
+                        title={t.projects.demoVideo(project.title)}
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                         allowFullScreen
                       />
@@ -115,7 +118,7 @@ export default function ProjectModal({ project, onClose }: Props) {
                         type="button"
                         className={`${styles.mediaArrow} ${styles.mediaArrowPrevious}`}
                         onClick={goPrevious}
-                        aria-label="Previous media"
+                        aria-label={t.projects.previous}
                       >
                         ‹
                       </button>
@@ -123,7 +126,7 @@ export default function ProjectModal({ project, onClose }: Props) {
                         type="button"
                         className={`${styles.mediaArrow} ${styles.mediaArrowNext}`}
                         onClick={goNext}
-                        aria-label="Next media"
+                        aria-label={t.projects.next}
                       >
                         ›
                       </button>
@@ -135,19 +138,19 @@ export default function ProjectModal({ project, onClose }: Props) {
                 </div>
               </div>
             ) : (
-              <div className={styles.placeholder}>No media available</div>
+              <div className={styles.placeholder}>{t.projects.noMedia}</div>
             )}
           </div>
 
           <aside className={styles.info}>
             <section>
-              <p className={styles.label}>Description</p>
+              <p className={styles.label}>{t.projects.description}</p>
               <p>{project.description}</p>
             </section>
 
             {project.details.length > 0 && (
               <section>
-                <p className={styles.label}>Details</p>
+                <p className={styles.label}>{t.projects.details}</p>
                 <ul>
                   {project.details.map((detail) => (
                     <li key={detail}>{detail}</li>
@@ -157,7 +160,7 @@ export default function ProjectModal({ project, onClose }: Props) {
             )}
 
             <section>
-              <p className={styles.label}>Technologies</p>
+              <p className={styles.label}>{t.projects.technologies}</p>
               <div className={styles.tags}>
                 {project.tags.map((tag) => (
                   <span key={tag}>{tag}</span>
@@ -167,9 +170,9 @@ export default function ProjectModal({ project, onClose }: Props) {
 
             {project.github && (
               <section>
-                <p className={styles.label}>Repository</p>
+                <p className={styles.label}>{t.projects.repository}</p>
                 <a href={project.github} target="_blank" rel="noreferrer">
-                  View on GitHub ↗
+                  {t.projects.viewOnGitHub}
                 </a>
               </section>
             )}

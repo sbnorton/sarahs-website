@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 
 import { assetPathPrefix } from '../../../data/programmingProjects';
+import { useLanguage } from '../../../i18n/language';
+import LanguagePicker from './LanguagePicker';
 import styles from './TopNav.module.css';
 import { cn } from '../../portfolioStyles';
 
@@ -9,6 +11,7 @@ export default function TopNav() {
   const [activePath, setActivePath] = useState('/');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const isHomepage = activePath === '/';
+  const { t } = useLanguage();
 
   const getNormalizedPath = (path?: string) => {
     if (!path) return '/';
@@ -75,12 +78,12 @@ export default function TopNav() {
   const logo = isHomepage || isDarkMode ? 'sarahslogo-white.svg' : 'sarahslogo-black.svg';
 
   const links = [
-    { href: '/', label: 'HOMEPAGE' },
-    { href: '/programming', label: 'PROGRAMMING' },
-    { href: '/photography', label: 'PHOTOGRAPHY' },
-    { href: '/design', label: 'DESIGN' },
-    { href: '/about', label: 'ABOUT' },
-    { href: '/contact', label: 'CONTACT' },
+    { href: '/', label: t.nav.home },
+    { href: '/programming', label: t.nav.programming },
+    { href: '/photography', label: t.nav.photography },
+    { href: '/design', label: t.nav.design },
+    { href: '/about', label: t.nav.about },
+    { href: '/contact', label: t.nav.contact },
   ];
 
   return (
@@ -98,7 +101,7 @@ export default function TopNav() {
       <button
         type="button"
         className={cn(styles.menuToggle)}
-        aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+        aria-label={isMenuOpen ? t.nav.closeMenu : t.nav.openMenu}
         aria-expanded={isMenuOpen}
         aria-controls="main-navigation"
         onClick={() => setIsMenuOpen((open) => !open)}
@@ -112,7 +115,7 @@ export default function TopNav() {
         <button
           type="button"
           className={styles.menuBackdrop}
-          aria-label="Close navigation menu"
+          aria-label={t.nav.closeMenu}
           onClick={() => setIsMenuOpen(false)}
         />
       )}
@@ -120,7 +123,7 @@ export default function TopNav() {
       <nav
         id="main-navigation"
         className={cn(styles.topNav, isMenuOpen && styles.menuOpen)}
-        aria-label="Main navigation"
+        aria-label={t.nav.mainNavigation}
       >
         {links.map((link) => {
           const isActive = activePath === getNormalizedPath(link.href);
@@ -138,15 +141,19 @@ export default function TopNav() {
         })}
       </nav>
 
-      <button
-        type="button"
-        className={cn(styles.toneToggle)}
-        aria-label="Toggle dark mode"
-        aria-pressed={isDarkMode}
-        onClick={toggleDarkMode}
-      >
-        <img alt="" src={`${assetPathPrefix}/svg/ce81b.svg`} />
-      </button>
+      <div className={cn(styles.headerControls)}>
+        <LanguagePicker />
+
+        <button
+          type="button"
+          className={cn(styles.toneToggle)}
+          aria-label={t.nav.toggleDarkMode}
+          aria-pressed={isDarkMode}
+          onClick={toggleDarkMode}
+        >
+          <img alt="" src={`${assetPathPrefix}/svg/ce81b.svg`} />
+        </button>
+      </div>
     </header>
   );
 }

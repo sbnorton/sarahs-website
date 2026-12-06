@@ -4,6 +4,8 @@ import worker from '../src/index';
 import { clearAccessKeyCache, verifyAccessJwt } from '../src/access';
 import { buildContactEmail, parseContactInput } from '../src/contact';
 import { colorName, hexToHsl, mergeTags, parsePalette, tagsFromPredictions } from '../src/photoAnalysis';
+import { SHOP_ITEMS } from '../src/shopItems';
+import { WEDDING_PRICING } from '../src/weddingPricing';
 
 // For now, you'll need to do something like this to get a correctly-typed
 // `Request` to pass to `worker.fetch()`.
@@ -377,19 +379,6 @@ describe('Photography API', () => {
 	});
 
 	describe('shop', () => {
-		beforeAll(async () => {
-			await env.photography_metadata.prepare('DROP TABLE IF EXISTS shop_items').run();
-			await env.photography_metadata
-				.prepare(
-					`CREATE TABLE shop_items (
-						id TEXT PRIMARY KEY, section TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
-						price_nok INTEGER, price_note TEXT NOT NULL DEFAULT '', sort_order INTEGER NOT NULL DEFAULT 0,
-						updated_at TEXT NOT NULL DEFAULT (datetime('now'))
-					)`,
-				)
-				.run();
-		});
-
 		const unlock = (password: string, ip = '198.51.100.1') =>
 			SELF.fetch('https://example.com/api/shop/unlock', {
 				method: 'POST',
@@ -409,42 +398,31 @@ describe('Photography API', () => {
 			const shop = await SELF.fetch('https://example.com/api/shop', { headers: { Cookie: cookie.split(';')[0] } });
 			expect(shop.status).toBe(200);
 			expect(shop.headers.get('Cache-Control')).toBe('no-store');
-			expect(await shop.json()).toEqual({ items: [] });
+			expect(await shop.json()).toEqual({ items: SHOP_ITEMS, weddingPricing: WEDDING_PRICING });
 
 			const forged = await SELF.fetch('https://example.com/api/shop', { headers: { Cookie: 'shop_session=9999999999.forged' } });
 			expect(forged.status).toBe(401);
 		});
 
-		it('lets the admin edit the price list', async () => {
-			const put = (body: unknown, headers: Record<string, string> = {}) =>
-				SELF.fetch('https://example.com/api/admin/shop', {
-					method: 'PUT',
-					headers: { 'Content-Type': 'application/json', ...headers },
-					body: JSON.stringify(body),
-				});
+		it('has a valid price list', () => {
+			const ids = SHOP_ITEMS.map((item) => item.id);
+			expect(new Set(ids).size).toBe(ids.length);
+			for (const item of SHOP_ITEMS) {
+				expect(item.id).toMatch(/^[\w-]+$/);
+				expect(item.title.en.trim()).not.toBe('');
+				if (item.priceNok !== null) {
+					expect(Number.isInteger(item.priceNok) && item.priceNok >= 0, `${item.id}: price must be whole kroner`).toBe(true);
+				}
+			}
+		});
 
-			expect((await put({ items: [] })).status).toBe(401);
-			const admin = await adminHeaders();
-			expect((await put({ items: [{ section: 'shoots', title: 'Portrait', priceNok: 12.5, priceNote: '' }] }, admin)).status).toBe(400);
-			expect((await put({ items: [{ section: 'weddings', title: 'X', priceNok: null, priceNote: '' }] }, admin)).status).toBe(400);
-
-			const items = [
-				{ section: 'shoots', title: 'Portrait session', description: '1 hour, 10 edited photos', priceNok: 2500, priceNote: 'from' },
-				{ section: 'prints', title: 'A3 print', description: '', priceNok: 600, priceNote: 'per print' },
-				{ section: 'other', title: 'Drone shots', description: 'Ask me!', priceNok: null, priceNote: '' },
-			];
-			const saved = await put({ items }, admin);
-			expect(saved.status).toBe(200);
-
-			const cookie = ((await unlock('test-shop-password', '198.51.100.2')).headers.get('Set-Cookie') ?? '').split(';')[0];
-			const shop = (await (await SELF.fetch('https://example.com/api/shop', { headers: { Cookie: cookie } })).json()) as {
-				items: { title: string; priceNok: number | null }[];
-			};
-			expect(shop.items.map((item) => [item.title, item.priceNok])).toEqual([
-				['Drone shots', null],
-				['A3 print', 600],
-				['Portrait session', 2500],
-			]);
+		it('has valid wedding packages', () => {
+			const ids = WEDDING_PRICING.packages.map((pkg) => pkg.id);
+			expect(new Set(ids).size).toBe(ids.length);
+			for (const pkg of WEDDING_PRICING.packages) {
+				expect(pkg.title.trim()).not.toBe('');
+				expect(Number.isInteger(pkg.priceFromNok) && pkg.priceFromNok >= 0, `${pkg.id}: price must be whole kroner`).toBe(true);
+			}
 		});
 
 		it('rate limits password attempts per IP', async () => {

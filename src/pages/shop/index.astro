@@ -2,14 +2,15 @@
 import SiteLayout from '../../layouts/Layout.astro';
 import Shop from '../../components/shop/Shop';
 import styles from '../contact/page.module.css';
+import T from '../../i18n/T.astro';
 ---
 
 <!-- Not linked from the navigation and hidden from search engines; shared with clients directly. -->
-<SiteLayout title="Prices | Sarah Norton" noindex>
+<SiteLayout title={(t) => t.titles.shop} noindex>
   <article class={styles.textPage}>
-    <p class={styles.eyebrow}>For clients</p>
-    <h1 class={styles.title}>Prices & services</h1>
-    <p>Photo shoots, prints and other creative work. All prices are in Norwegian kroner (NOK).</p>
+    <p class={styles.eyebrow}><T get={(t) => t.shopPage.eyebrow} /></p>
+    <h1 class={styles.title}><T get={(t) => t.shopPage.title} /></h1>
+    <p><T get={(t) => t.shopPage.lead} /></p>
     <Shop client:only="react" />
   </article>
 </SiteLayout>

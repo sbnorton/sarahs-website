@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react';
 import { apiUrl } from '../../lib/api';
 import styles from './ContactForm.module.css';
+import { useLanguage } from '../../i18n/language';
+import type { Dictionary } from '../../i18n/translations';
 
 const MAX_MESSAGE_LENGTH = 2000;
 
@@ -31,13 +33,13 @@ function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
 
-function validate(values: FormValues): string | null {
+function validate(values: FormValues, text: Dictionary['contactForm']): string | null {
   if (!values.name.trim() || !values.email.trim() || !values.message.trim()) {
-    return 'Please complete all required fields.';
+    return text.required;
   }
-  if (!isValidEmail(values.email.trim())) return 'Please enter a valid email address.';
+  if (!isValidEmail(values.email.trim())) return text.invalidEmail;
   if (values.message.trim().length > MAX_MESSAGE_LENGTH) {
-    return `Your message must be ${MAX_MESSAGE_LENGTH} characters or fewer.`;
+    return text.tooLong(MAX_MESSAGE_LENGTH);
   }
   return null;
 }
@@ -79,6 +81,8 @@ export default function ContactForm() {
   const dialogRef = useRef<HTMLDivElement>(null);
   const turnstileRef = useRef<HTMLDivElement>(null);
   const widgetIdRef = useRef<string | undefined>(undefined);
+  const { t } = useLanguage();
+  const text = t.contactForm;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -98,7 +102,7 @@ export default function ContactForm() {
     if (!isOpen || !turnstileRef.current) return;
     const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY;
     if (!siteKey) {
-      setStatus('The contact form is not configured yet.');
+      setStatus(text.notConfigured);
       setStatusTone('error');
       return;
     }
@@ -114,7 +118,7 @@ export default function ContactForm() {
         }
       })
       .catch(() => {
-        setStatus('Spam protection could not load. Please try again later.');
+        setStatus(text.spamLoadFailed);
         setStatusTone('error');
       });
     return () => {
@@ -123,6 +127,8 @@ export default function ContactForm() {
       widgetIdRef.current = undefined;
       setToken('');
     };
+    // The language only matters for these error messages; reloading the widget is not needed.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen]);
 
   const close = () => {
@@ -133,14 +139,14 @@ export default function ContactForm() {
 
   const submit = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const validationError = validate(values);
+    const validationError = validate(values, text);
     if (validationError) {
       setStatus(validationError);
       setStatusTone('error');
       return;
     }
     if (!token) {
-      setStatus('Please complete the spam protection check.');
+      setStatus(text.spamCheck);
       setStatusTone('error');
       return;
     }
@@ -169,19 +175,15 @@ export default function ContactForm() {
           'error' in result &&
           typeof result.error === 'string'
             ? result.error
-            : 'Your message could not be sent.';
+            : text.failed;
         throw new Error(error);
       }
       setValues(initialValues);
       setToken('');
-      setStatus('Thanks! Your message has been sent.');
+      setStatus(text.sent);
       setStatusTone('success');
     } catch (error) {
-      setStatus(
-        error instanceof Error
-          ? error.message
-          : 'Your message could not be sent. Please try again.',
-      );
+      setStatus(error instanceof Error ? error.message : text.failedRetry);
       setStatusTone('error');
     } finally {
       setIsSubmitting(false);
@@ -191,7 +193,7 @@ export default function ContactForm() {
   return (
     <>
       <button className={styles.trigger} type="button" onClick={() => setIsOpen(true)}>
-        Get in touch
+        {text.trigger}
       </button>
       {isOpen && (
         <div
@@ -207,21 +209,16 @@ export default function ContactForm() {
             aria-labelledby="contact-title"
             tabIndex={-1}
           >
-            <button
-              className={styles.close}
-              type="button"
-              aria-label="Close contact form"
-              onClick={close}
-            >
+            <button className={styles.close} type="button" aria-label={text.close} onClick={close}>
               ×
             </button>
             <h2 id="contact-title" className={styles.title}>
-              Get in touch
+              {text.title}
             </h2>
-            <p className={styles.intro}>Tell me a little about your project or question.</p>
+            <p className={styles.intro}>{text.intro}</p>
             <form className={styles.form} onSubmit={submit}>
               <div className={styles.field}>
-                <label htmlFor="contact-name">Name</label>
+                <label htmlFor="contact-name">{text.name}</label>
                 <input
                   id="contact-name"
                   name="name"
@@ -231,7 +228,7 @@ export default function ContactForm() {
                 />
               </div>
               <div className={styles.field}>
-                <label htmlFor="contact-email">Email</label>
+                <label htmlFor="contact-email">{text.email}</label>
                 <input
                   id="contact-email"
                   name="email"
@@ -242,7 +239,7 @@ export default function ContactForm() {
                 />
               </div>
               <div className={styles.field}>
-                <label htmlFor="contact-message">Message</label>
+                <label htmlFor="contact-message">{text.message}</label>
                 <textarea
                   id="contact-message"
                   name="message"
@@ -271,7 +268,7 @@ export default function ContactForm() {
                 {status}
               </p>
               <button className={styles.submit} type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Sending…' : 'Send message'}
+                {isSubmitting ? text.sending : text.send}
               </button>
             </form>
           </div>

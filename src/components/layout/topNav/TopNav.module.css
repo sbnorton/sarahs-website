@@ -63,9 +63,82 @@
   text-underline-offset: clamp(4px, 0.3vw, 6px);
 }
 
+.headerControls {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: clamp(10px, 0.8vw, 16px);
+}
+
+.languagePicker {
+  position: relative;
+}
+
+.languageToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  height: clamp(28px, 1.5vw, 34px);
+  padding: 0 0.85em;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-family: 'Poppins:SemiBold', sans-serif;
+  letter-spacing: 0.08em;
+  transition: opacity 180ms ease;
+}
+
+.languageToggle:hover {
+  opacity: 0.65;
+}
+
+.flag {
+  flex: none;
+  height: 0.85em;
+  width: auto;
+  border-radius: 2px;
+  /* Keeps the white in the Japanese flag visible on a white background. */
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 15%);
+}
+
+.languageMenu {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  min-width: 9.5rem;
+  margin: 0;
+  padding: 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 14%);
+  color: var(--ink);
+  list-style: none;
+}
+
+.languageMenu button {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+  border-radius: calc(var(--radius) - 2px);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.languageMenu button:hover {
+  background: var(--surface);
+}
+
+.languageMenu button[aria-current='true'] {
+  font-family: 'Poppins:SemiBold', sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
 .toneToggle {
   position: relative;
-  justify-self: end;
   width: clamp(56px, 3vw, 68px);
   height: clamp(28px, 1.5vw, 34px);
   padding: 0;

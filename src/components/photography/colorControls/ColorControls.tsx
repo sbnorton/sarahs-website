@@ -2,15 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { describeColor } from '../../../lib/color';
 import { MAX_COLORS } from '../../../lib/colorSort';
 import styles from './ColorControls.module.css';
+import { useLanguage } from '../../../i18n/language';
 
 export type ColorArrangement = 'natural' | 'spectrum' | 'match' | 'gradient';
 
-const MODES: { id: ColorArrangement; label: string; description: string }[] = [
-  { id: 'natural', label: 'Any color', description: 'Keep the gallery in its original order.' },
-  { id: 'spectrum', label: 'Spectrum', description: 'Every photograph as one color story.' },
-  { id: 'match', label: 'Match colors', description: 'Photographs with the colors you choose.' },
-  { id: 'gradient', label: 'Gradient', description: 'From one color to another.' },
-];
+const MODES: ColorArrangement[] = ['natural', 'spectrum', 'match', 'gradient'];
 
 const SPECTRUM = 'linear-gradient(90deg, #b56f63, #b89a61, #708b68, #568997, #6e6f93, #9a708b)';
 
@@ -66,6 +62,7 @@ function ModeSample({
  */
 function AddColorSlot({ onAdd }: { onAdd: (color: string) => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const { t } = useLanguage();
 
   useEffect(() => {
     const input = inputRef.current;
@@ -76,9 +73,9 @@ function AddColorSlot({ onAdd }: { onAdd: (color: string) => void }) {
   }, [onAdd]);
 
   return (
-    <label className={styles.slotAdd} title="Pick any color">
+    <label className={styles.slotAdd} title={t.color.pickAny}>
       <span aria-hidden="true">+</span>
-      <input ref={inputRef} type="color" defaultValue="#9bcddd" aria-label="Add a color" />
+      <input ref={inputRef} type="color" defaultValue="#9bcddd" aria-label={t.color.addColor} />
     </label>
   );
 }
@@ -96,7 +93,9 @@ export default function ColorControls({
   const [isOpen, setIsOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
   const isFull = matchColors.length >= MAX_COLORS;
-  const current = MODES.find((option) => option.id === mode) ?? MODES[0];
+  const { language, t } = useLanguage();
+  const current = t.color.modes[mode];
+  const nameOf = (color: string) => describeColor(color, language);
 
   // Close the dropdown on Escape or a click outside it.
   useEffect(() => {
@@ -125,12 +124,9 @@ export default function ColorControls({
     return (
       <section className={styles.pickerGroup} aria-labelledby="color-toolbar-label">
         <p className={styles.eyebrow} id="color-toolbar-label">
-          Color
-          <span
-            className={styles.beta}
-            title="Color sorting is still being worked on, so results may not be perfect yet."
-          >
-            Beta
+          {t.color.label}
+          <span className={styles.beta} title={t.color.betaTitle}>
+            {t.color.beta}
           </span>
         </p>
 
@@ -155,28 +151,27 @@ export default function ColorControls({
               <div className={styles.modes} role="group" aria-labelledby="color-toolbar-label">
                 {MODES.map((option) => (
                   <button
-                    key={option.id}
+                    key={option}
                     type="button"
-                    className={mode === option.id ? `${styles.mode} ${styles.active}` : styles.mode}
-                    aria-pressed={mode === option.id}
+                    className={mode === option ? `${styles.mode} ${styles.active}` : styles.mode}
+                    aria-pressed={mode === option}
                     onClick={() => {
-                      onModeChange(option.id);
+                      onModeChange(option);
                       setIsOpen(false);
                     }}
                   >
                     <span className={styles.sample}>
-                      <ModeSample mode={option.id} matchColors={matchColors} gradient={gradient} />
+                      <ModeSample mode={option} matchColors={matchColors} gradient={gradient} />
                     </span>
                     <span className={styles.modeCopy}>
-                      <strong>{option.label}</strong>
-                      <small>{option.description}</small>
+                      <strong>{t.color.modes[option].label}</strong>
+                      <small>{t.color.modes[option].description}</small>
                     </span>
                   </button>
                 ))}
               </div>
               <p className={styles.betaNote}>
-                <span className={styles.beta}>Beta</span> Color sorting is still being worked on, so
-                some results may surprise you.
+                <span className={styles.beta}>{t.color.beta}</span> {t.color.betaNote}
               </p>
             </div>
           )}
@@ -188,14 +183,11 @@ export default function ColorControls({
   if (mode === 'natural') return null;
 
   return (
-    <div className={styles.controls} aria-label="Color options">
+    <div className={styles.controls} aria-label={t.color.options}>
       {mode === 'spectrum' && (
         <div className={styles.spectrum}>
           <div className={styles.spectrumBar} style={{ background: SPECTRUM }} aria-hidden="true" />
-          <p className={styles.hint}>
-            The whole collection moves from warm tones through cool tones, ending with greys and
-            night skies.
-          </p>
+          <p className={styles.hint}>{t.color.spectrumHint}</p>
         </div>
       )}
 
@@ -203,24 +195,22 @@ export default function ColorControls({
         <div className={styles.match}>
           <div>
             <p className={styles.label}>
-              Your colors{' '}
-              <span className={styles.count}>
-                {matchColors.length} of {MAX_COLORS}
-              </span>
+              {t.color.yourColors}{' '}
+              <span className={styles.count}>{t.color.count(matchColors.length, MAX_COLORS)}</span>
             </p>
-            <ul className={styles.slots} aria-label="Your colors">
+            <ul className={styles.slots} aria-label={t.color.yourColors}>
               {Array.from({ length: MAX_COLORS }, (_, index) => {
                 const color = matchColors[index];
                 if (color) {
-                  const name = describeColor(color);
+                  const name = nameOf(color);
                   return (
                     <li key={color}>
                       <button
                         type="button"
                         className={styles.slotFilled}
                         style={{ '--swatch': color } as React.CSSProperties}
-                        aria-label={`Remove ${name}`}
-                        title={`Remove ${name}`}
+                        aria-label={t.color.remove(name)}
+                        title={t.color.remove(name)}
                         onClick={() => toggle(color)}
                       >
                         <span aria-hidden="true">×</span>
@@ -246,9 +236,7 @@ export default function ColorControls({
               })}
             </ul>
             <p className={styles.hint}>
-              {matchColors.length === 0
-                ? 'Click + to pick any color, or choose one of the colors from the photographs.'
-                : 'Photographs with all of your colors come first.'}
+              {matchColors.length === 0 ? t.color.matchHintEmpty : t.color.matchHint}
               {matchColors.length > 0 && (
                 <>
                   {' '}
@@ -257,18 +245,18 @@ export default function ColorControls({
                     className={styles.textButton}
                     onClick={() => onMatchColorsChange([])}
                   >
-                    Clear all
+                    {t.color.clearAll}
                   </button>
                 </>
               )}
             </p>
           </div>
           <div>
-            <p className={styles.label}>From the photographs</p>
+            <p className={styles.label}>{t.color.fromPhotos}</p>
             <div className={styles.palette}>
               {swatches.map((color) => {
                 const selected = matchColors.includes(color);
-                const name = describeColor(color);
+                const name = nameOf(color);
                 return (
                   <button
                     key={color}
@@ -277,7 +265,7 @@ export default function ColorControls({
                     style={{ '--swatch': color } as React.CSSProperties}
                     aria-pressed={selected}
                     aria-label={name}
-                    title={selected ? `Remove ${name}` : `Add ${name}`}
+                    title={selected ? t.color.remove(name) : t.color.add(name)}
                     disabled={!selected && isFull}
                     onClick={() => toggle(color)}
                   />
@@ -291,27 +279,26 @@ export default function ColorControls({
       {mode === 'gradient' && (
         <div className={styles.gradient}>
           <label className={styles.stop}>
-            <span>Start</span>
+            <span>{t.color.start}</span>
             <input
               type="color"
               value={gradient[0]}
-              aria-label={`Gradient start color: ${describeColor(gradient[0])}`}
+              aria-label={t.color.startColor(nameOf(gradient[0]))}
               onChange={(event) => onGradientChange([event.target.value, gradient[1]])}
             />
           </label>
           <div className={styles.track}>
             <div style={{ background: `linear-gradient(90deg, ${gradient[0]}, ${gradient[1]})` }} />
             <p className={styles.hint}>
-              {describeColor(gradient[0])} to {describeColor(gradient[1]).toLowerCase()}. The photos
-              follow as you change the colors.
+              {t.color.gradientHint(nameOf(gradient[0]), nameOf(gradient[1]))}
             </p>
           </div>
           <label className={styles.stop}>
-            <span>End</span>
+            <span>{t.color.end}</span>
             <input
               type="color"
               value={gradient[1]}
-              aria-label={`Gradient end color: ${describeColor(gradient[1])}`}
+              aria-label={t.color.endColor(nameOf(gradient[1]))}
               onChange={(event) => onGradientChange([gradient[0], event.target.value])}
             />
           </label>
@@ -320,7 +307,7 @@ export default function ColorControls({
             className={styles.textButton}
             onClick={() => onGradientChange([gradient[1], gradient[0]])}
           >
-            Swap
+            {t.color.swap}
           </button>
         </div>
       )}

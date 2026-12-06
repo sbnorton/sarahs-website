@@ -1,12 +1,13 @@
 ---
 import SiteLayout from "../layouts/Layout.astro";
 import styles from "./404.module.css";
+import T from "../i18n/T.astro";
 ---
 
-<SiteLayout title="Page not found"
-  ><article class={styles.textPage}>
-    <p class={styles.eyebrow}>404</p><h1 class={styles.title}>
-      Whoops, nothing to see here.
-    </h1><a href="/">Return home</a>
-  </article></SiteLayout
->
+<SiteLayout title={(t) => t.titles.notFound}>
+  <article class={styles.textPage}>
+    <p class={styles.eyebrow}>404</p>
+    <h1 class={styles.title}><T get={(t) => t.notFound.title} /></h1>
+    <a href="/"><T get={(t) => t.notFound.home} /></a>
+  </article>
+</SiteLayout>

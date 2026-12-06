@@ -1,32 +1,27 @@
-export type ShopSection = 'shoots' | 'prints' | 'other';
+import type { Language } from '../../i18n/translations';
+
+// Mirrors api/src/shop.ts; the items themselves are in api/src/shopItems.ts.
+
+export const SHOP_SECTIONS = ['shoots', 'prints', 'other'] as const;
+export type ShopSection = (typeof SHOP_SECTIONS)[number];
+
+/** Text in English, and optionally Norwegian and Japanese. */
+export type LocalizedText = { en: string } & Partial<Record<Language, string>>;
 
 export interface ShopItem {
   id: string;
   section: ShopSection;
-  title: string;
-  description: string;
+  title: LocalizedText;
+  description?: LocalizedText;
   /** Whole Norwegian kroner, or null for "price on request". */
   priceNok: number | null;
-  priceNote: string;
+  priceNote?: LocalizedText;
 }
 
-export const SHOP_SECTIONS: { id: ShopSection; title: string; intro: string }[] = [
-  {
-    id: 'shoots',
-    title: 'Shoots & packages',
-    intro: 'Portraits, events and other photo sessions.',
-  },
-  {
-    id: 'prints',
-    title: 'Prints',
-    intro: 'Prints of photos from my gallery. Tell me which photo you would like.',
-  },
-  {
-    id: 'other',
-    title: 'Anything else you need?',
-    intro: 'Graphic work, drone shots and other projects. Tell me what you have in mind.',
-  },
-];
+/** The text in the given language, or the English when there is no translation. */
+export function localized(text: LocalizedText | undefined, language: Language): string {
+  return text ? (text[language] ?? text.en) : '';
+}
 
 const nok = new Intl.NumberFormat('nb-NO', {
   style: 'currency',
@@ -34,6 +29,30 @@ const nok = new Intl.NumberFormat('nb-NO', {
   maximumFractionDigits: 0,
 });
 
-export function formatPrice(priceNok: number | null): string {
-  return priceNok === null ? 'Price on request' : nok.format(priceNok);
+export function formatPrice(priceNok: number): string {
+  return nok.format(priceNok);
+}
+
+// Mirrors api/src/weddingPricing.ts, where the packages are edited.
+export interface PricingPackage {
+  id: string;
+  title: string;
+  features: string[];
+  /** Starting price in whole Norwegian kroner. */
+  priceFromNok: number;
+  /** Small text shown under the price. */
+  priceNote?: string;
+}
+
+export interface WeddingPricing {
+  packages: PricingPackage[];
+  addons: string[];
+}
+
+const NBSP = '\u00a0';
+
+/** "Fra 22 000 kr", with non-breaking spaces so the price never wraps. */
+export function formatFromPrice(priceNok: number): string {
+  const grouped = String(priceNok).replace(/\B(?=(\d{3})+(?!\d))/g, NBSP);
+  return `Fra ${grouped}${NBSP}kr`;
 }

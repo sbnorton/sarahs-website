@@ -201,8 +201,76 @@ export function normalizePalette(value: unknown): PaletteColor[] {
   return colors;
 }
 
+// Names for the English color names below, keyed in lower case, with the words for "dark" and
+// "pale" that go in front of them.
+const COLOR_NAMES = {
+  nb: {
+    dark: 'mørk ',
+    pale: 'blek ',
+    names: {
+      white: 'hvit',
+      'light grey': 'lys grå',
+      grey: 'grå',
+      charcoal: 'koksgrå',
+      black: 'svart',
+      red: 'rød',
+      'burnt orange': 'brent oransje',
+      orange: 'oransje',
+      brown: 'brun',
+      sand: 'sand',
+      olive: 'oliven',
+      yellow: 'gul',
+      green: 'grønn',
+      teal: 'blågrønn',
+      'sky blue': 'himmelblå',
+      navy: 'marineblå',
+      blue: 'blå',
+      purple: 'lilla',
+      pink: 'rosa',
+    },
+  },
+  ja: {
+    dark: '濃い',
+    pale: '淡い',
+    names: {
+      white: '白',
+      'light grey': '薄い灰色',
+      grey: '灰色',
+      charcoal: 'チャコールグレー',
+      black: '黒',
+      red: '赤',
+      'burnt orange': '焦げたオレンジ',
+      orange: 'オレンジ',
+      brown: '茶色',
+      sand: '砂色',
+      olive: 'オリーブ',
+      yellow: '黄色',
+      green: '緑',
+      teal: '青緑',
+      'sky blue': '空色',
+      navy: '紺色',
+      blue: '青',
+      purple: '紫',
+      pink: 'ピンク',
+    },
+  },
+} satisfies Record<string, { dark: string; pale: string; names: Record<string, string> }>;
+
 /** A plain name for a color, used to label swatches for screen readers and tooltips. */
-export function describeColor(hex: string): string {
+export function describeColor(
+  hex: string,
+  language: 'en' | keyof typeof COLOR_NAMES = 'en',
+): string {
+  const name = englishColorName(hex);
+  if (language === 'en') return name;
+  const { dark, pale, names } = COLOR_NAMES[language];
+  const [, shade = '', base] = /^(Dark |Pale )?(.*)$/.exec(name) ?? [];
+  const prefix = shade === 'Dark ' ? dark : shade === 'Pale ' ? pale : '';
+  const translated = prefix + ((names as Record<string, string>)[base.toLowerCase()] ?? base);
+  return translated.charAt(0).toUpperCase() + translated.slice(1);
+}
+
+function englishColorName(hex: string): string {
   const lab = hexToOklab(hex);
   const { hue, chroma } = hueChroma(lab);
   const lightness = lab[0];
