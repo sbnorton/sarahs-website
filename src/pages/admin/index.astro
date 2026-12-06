@@ -1,10 +1,8 @@
 ---
 import SiteLayout from '../../layouts/Layout.astro';
 import PhotoUploader from '../../components/admin/PhotoUploader';
-import ShopEditor from '../../components/admin/ShopEditor';
 ---
 
 <SiteLayout title="Photo uploads | Sarah Norton" description="Upload photography metadata and images." noindex>
   <PhotoUploader client:load />
-  <ShopEditor client:load />
 </SiteLayout>

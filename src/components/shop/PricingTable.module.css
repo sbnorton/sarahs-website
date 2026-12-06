@@ -1,0 +1,84 @@
+.pricing {
+  margin-top: 1.25rem;
+}
+
+.packages {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  padding: 1.75rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--paper);
+}
+
+.title {
+  margin: 0;
+  font-family: 'Poppins:SemiBold', sans-serif;
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+
+.features {
+  margin: 1rem 0 0;
+  padding-left: 1.1rem;
+  line-height: 1.55;
+}
+
+.features li + li {
+  margin-top: 0.4rem;
+}
+
+/* Keeps the prices lined up along the bottom of the cards. */
+.priceBlock {
+  margin-top: auto;
+  padding-top: 1.5rem;
+}
+
+.price {
+  margin: 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  font-family: 'Poppins:SemiBold', sans-serif;
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.priceNote {
+  margin: 0.35rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.addons {
+  margin-top: 2.5rem;
+  padding: 1.75rem 1.5rem;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.footnote {
+  margin: 1.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.footnote a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (max-width: 900px) {
+  .packages {
+    grid-template-columns: 1fr;
+  }
+}

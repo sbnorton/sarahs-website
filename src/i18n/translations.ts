@@ -235,6 +235,7 @@ const en = {
       'There is no checkout on this site. Send me a message about what you would like, and I will get back to you with details and payment.',
     lock: 'Lock this page on this device',
     priceOnRequest: 'Price on request',
+    weddings: 'Weddings',
     sections: {
       shoots: { title: 'Shoots & packages', intro: 'Portraits, events and other photo sessions.' },
       prints: {
@@ -295,11 +296,11 @@ const nb: Dictionary = {
     heroImageAlt: 'Kajakker sett ovenfra',
     programmingEyebrow: '01 - Programmering',
     programmingCopy:
-      'Som datatel student ved NTNU har jeg jobbet med mange spennende prosjekter. Her er noen av dem:',
+      'Som datatek student ved NTNU har jeg jobbet med mange spennende prosjekter. Her er noen av dem:',
     moreProgramming: 'Flere programmeringsprosjekter',
     photographyEyebrow: '02 - Fotografi',
     photographyCopy:
-      'Selv om jeg som regel sitter foran datamaskinen, liker jeg også å ta bilder. Det kan være alt fra landskap, bryllup og portretter til reisefoto! Ta kontakt hvis du noen gang trenger en fotograf med pappavitser. Ta en titt på noe av det jeg har tatt her:',
+      'Selv om jeg som regel sitter foran datamaskinen, liker jeg også å ta bilder. Det kan være alt fra landskap, bryllup og portretter til reisefoto! Ta kontakt hvis du noen gang trenger en fotograf med pappavitser. Du kan se noen av bildene jeg har tatt her:',
     visitGallery: 'Se galleriet',
     designEyebrow: '03 - Design og UX',
     designCopy: 'TODO!!',
@@ -485,6 +486,7 @@ const nb: Dictionary = {
       'Det er ingen kasse på denne siden. Send meg en melding om hva du ønsker, så kommer jeg tilbake til deg med detaljer og betaling.',
     lock: 'Lås siden på denne enheten',
     priceOnRequest: 'Pris på forespørsel',
+    weddings: 'Bryllup',
     sections: {
       shoots: {
         title: 'Fotografering og pakker',
@@ -732,6 +734,7 @@ const ja: Dictionary = {
       'このサイトには決済機能はありません。ご希望の内容をメッセージでお送りいただければ、詳細とお支払い方法をご連絡します。',
     lock: 'このデバイスでこのページをロックする',
     priceOnRequest: '要見積もり',
+    weddings: 'ウェディング',
     sections: {
       shoots: { title: '撮影 & パッケージ', intro: 'ポートレート、イベント、その他の撮影。' },
       prints: {

@@ -14,17 +14,9 @@ import { EmailMessage } from 'cloudflare:email';
 import { verifyAccessJwt, type AccessIdentity } from './access';
 import { buildContactEmail, parseContactInput } from './contact';
 import { colorName, hexToHsl, mergeTags, parsePalette, suggestTags } from './photoAnalysis';
-import {
-	SHOP_SESSION_COOKIE,
-	createShopSession,
-	listShopItems,
-	parseShopItems,
-	passwordMatches,
-	readCookie,
-	replaceShopItems,
-	sessionCookie,
-	verifyShopSession,
-} from './shop';
+import { SHOP_SESSION_COOKIE, createShopSession, passwordMatches, readCookie, sessionCookie, verifyShopSession } from './shop';
+import { SHOP_ITEMS } from './shopItems';
+import { WEDDING_PRICING } from './weddingPricing';
 
 export default {
 	async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
@@ -119,30 +111,6 @@ async function handleAdminRoute(request: Request, path: string, env: Env, origin
 		return Response.json({ loggedIn: true }, { headers: { ...corsHeaders(origin), 'Cache-Control': 'no-store' } });
 	}
 
-	if (path === '/admin/shop') {
-		if (request.method === 'GET') {
-			return Response.json({ items: await listShopItems(env.photography_metadata) }, { headers: corsHeaders(origin) });
-		}
-		if (request.method === 'PUT') {
-			let body: unknown;
-			try {
-				body = await request.json();
-			} catch {
-				return Response.json({ error: 'Request body must be valid JSON' }, { status: 400, headers: corsHeaders(origin) });
-			}
-			const items = parseShopItems(body);
-			if (!items) {
-				return Response.json(
-					{ error: 'Each item needs a section, a title (max 120 characters) and a whole-kroner price or none' },
-					{ status: 400, headers: corsHeaders(origin) },
-				);
-			}
-			await replaceShopItems(env.photography_metadata, items);
-			return Response.json({ items }, { headers: corsHeaders(origin) });
-		}
-		return Response.json({ error: 'Method not allowed' }, { status: 405, headers: corsHeaders(origin) });
-	}
-
 	if (path === '/admin/photos') {
 		if (request.method === 'POST') return uploadPhoto(request, env, origin);
 		return Response.json({ error: 'Method not allowed' }, { status: 405, headers: corsHeaders(origin) });
@@ -187,7 +155,7 @@ async function handleShop(request: Request, path: string, env: Env, origin: stri
 		if (!(await verifyShopSession(readCookie(request, SHOP_SESSION_COOKIE), env.SHOP_PASSWORD))) {
 			return Response.json({ error: 'Password required' }, { status: 401, headers });
 		}
-		return Response.json({ items: await listShopItems(env.photography_metadata) }, { headers });
+		return Response.json({ items: SHOP_ITEMS, weddingPricing: WEDDING_PRICING }, { headers });
 	}
 
 	if (path === '/shop/unlock' && request.method === 'POST') {

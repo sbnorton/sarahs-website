@@ -1,14 +1,21 @@
 import { useEffect, useState, type SubmitEvent } from 'react';
 import { apiUrl } from '../../lib/api';
 import ContactForm from '../contact/ContactForm';
-import { SHOP_SECTIONS, formatPrice, type ShopItem } from './shopTypes';
+import PricingTable from './PricingTable';
+import {
+  SHOP_SECTIONS,
+  formatPrice,
+  localized,
+  type ShopItem,
+  type WeddingPricing,
+} from './shopTypes';
 import styles from './Shop.module.css';
 import { useLanguage } from '../../i18n/language';
 
 type ShopState =
   | { kind: 'loading' }
   | { kind: 'locked' }
-  | { kind: 'open'; items: ShopItem[] }
+  | { kind: 'open'; items: ShopItem[]; weddingPricing?: WeddingPricing }
   | { kind: 'error' };
 
 // The session cookie is HttpOnly, so it is sent with `credentials: 'include'` and never readable here.
@@ -18,8 +25,8 @@ async function fetchItems(): Promise<ShopState> {
   const response = await fetch(apiUrl('/shop'), requestOptions);
   if (response.status === 401) return { kind: 'locked' };
   if (!response.ok) return { kind: 'error' };
-  const body = (await response.json()) as { items: ShopItem[] };
-  return { kind: 'open', items: body.items };
+  const body = (await response.json()) as { items: ShopItem[]; weddingPricing?: WeddingPricing };
+  return { kind: 'open', items: body.items, weddingPricing: body.weddingPricing };
 }
 
 export default function Shop() {
@@ -27,7 +34,7 @@ export default function Shop() {
   const [password, setPassword] = useState('');
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
 
   useEffect(() => {
     fetchItems()
@@ -100,29 +107,38 @@ export default function Shop() {
     );
   }
 
+  const hasWeddings = (state.weddingPricing?.packages.length ?? 0) > 0;
+
   return (
     <div className={styles.shop}>
-      {state.items.length === 0 && <p>{t.shop.empty}</p>}
+      {/* Weddings first, then shoots, prints/posters and anything else. */}
+      {hasWeddings && (
+        <section className={styles.section} aria-labelledby="shop-weddings">
+          <h2 id="shop-weddings">{t.shop.weddings}</h2>
+          <PricingTable pricing={state.weddingPricing!} />
+        </section>
+      )}
+      {!hasWeddings && state.items.length === 0 && <p>{t.shop.empty}</p>}
       {SHOP_SECTIONS.map((section) => {
-        const items = state.items.filter((item) => item.section === section.id);
+        const items = state.items.filter((item) => item.section === section);
         if (items.length === 0) return null;
         return (
-          <section
-            key={section.id}
-            className={styles.section}
-            aria-labelledby={`shop-${section.id}`}
-          >
-            <h2 id={`shop-${section.id}`}>{t.shop.sections[section.id].title}</h2>
-            <p className={styles.muted}>{t.shop.sections[section.id].intro}</p>
+          <section key={section} className={styles.section} aria-labelledby={`shop-${section}`}>
+            <h2 id={`shop-${section}`}>{t.shop.sections[section].title}</h2>
+            <p className={styles.muted}>{t.shop.sections[section].intro}</p>
             <ul className={styles.items}>
               {items.map((item) => (
                 <li key={item.id} className={styles.item}>
                   <div>
-                    <h3>{item.title}</h3>
-                    {item.description && <p>{item.description}</p>}
+                    <h3>{localized(item.title, language)}</h3>
+                    {item.description && <p>{localized(item.description, language)}</p>}
                   </div>
                   <p className={styles.price}>
-                    {item.priceNote && <span className={styles.priceNote}>{item.priceNote}</span>}
+                    {item.priceNote && (
+                      <span className={styles.priceNote}>
+                        {localized(item.priceNote, language)}
+                      </span>
+                    )}
                     {item.priceNok === null ? t.shop.priceOnRequest : formatPrice(item.priceNok)}
                   </p>
                 </li>
