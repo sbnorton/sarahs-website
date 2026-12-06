@@ -87,6 +87,13 @@ html {
   scrollbar-gutter: stable;
 }
 
+/* Static text is rendered in every language (see src/i18n/T.astro); show only the active one. */
+html:not([lang='en']) [data-lang='en'],
+html:not([lang='nb']) [data-lang='nb'],
+html:not([lang='ja']) [data-lang='ja'] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   background: var(--paper);

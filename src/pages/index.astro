@@ -3,6 +3,6 @@ import Homepage from "../components/homepage/Homepage";
 import Layout from "../layouts/Layout.astro";
 ---
 
-<Layout title="Homepage | Sarah Norton" showNav={true}>
+<Layout title={(t) => t.titles.home} showNav={true}>
 	<Homepage client:load />
 </Layout>

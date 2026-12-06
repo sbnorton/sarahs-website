@@ -1,9 +1,15 @@
 import { useCallback, useState } from 'react';
-import { projectLabelDefinitions, projects, type Project } from '../../../data/programmingProjects';
+import {
+  localizeProject,
+  projectLabelDefinitions,
+  projects,
+  type Project,
+} from '../../../data/programmingProjects';
 import ProjectModal from '../../ui/projectModal/ProjectModal';
 import styles from './ProgrammingSection.module.css';
 import shared from '/src/styles/shared.module.css';
 import { cn } from '../../portfolioStyles';
+import { useLanguage } from '../../../i18n/language';
 
 // Card colours used when a project has no screenshot
 const cardPalette = ['mint', 'rose', 'blue'] as const;
@@ -19,20 +25,19 @@ function paletteFor(slug: string) {
 export default function ProgrammingSection() {
   const [activeProject, setActiveProject] = useState<Project | null>(null);
   const closeModal = useCallback(() => setActiveProject(null), []);
+  const { language, t } = useLanguage();
 
   return (
     <section className={cn(styles.programming, shared.sectionPad)} id="programming">
       <div className={cn(shared.sectionIntro)}>
-        <p className={cn(shared.eyebrow)}>01 - Programming</p>
-        <p className={cn(shared.sectionCopy)}>
-          As a computer science student at NTNU, I have worked on a lot of interesting projects.
-          Here are some of them:
-        </p>
+        <p className={cn(shared.eyebrow)}>{t.homepage.programmingEyebrow}</p>
+        <p className={cn(shared.sectionCopy)}>{t.homepage.programmingCopy}</p>
       </div>
 
       <div className={cn(styles.projectGrid)}>
         {projects.slice(0, 2).map((project) => {
           const image = project.screenshots?.[0];
+          const text = localizeProject(project, language);
 
           return (
             <article
@@ -56,7 +61,7 @@ export default function ProgrammingSection() {
                   onClick={() => setActiveProject(project)}
                   aria-haspopup="dialog"
                 >
-                  <span className={cn(styles.projectTitle)}>{project.title}</span>
+                  <span className={cn(styles.projectTitle)}>{text.title}</span>
                 </button>
 
                 <div className={cn(styles.projectLabels)}>
@@ -68,14 +73,14 @@ export default function ProgrammingSection() {
                         styles[projectLabelDefinitions[label].tone],
                       )}
                     >
-                      {projectLabelDefinitions[label].label}
+                      {t.projects.labels[label]}
                     </span>
                   ))}
                 </div>
               </div>
 
               <div className={cn(styles.projectMeta)}>
-                <p className={cn(styles.projectDescription)}>{project.description}</p>
+                <p className={cn(styles.projectDescription)}>{text.description}</p>
 
                 <div className={cn(styles.tagRow)}>
                   {project.tags.map((tag) => (
@@ -92,7 +97,7 @@ export default function ProgrammingSection() {
 
       <div className={cn(styles.projectActions)}>
         <a href="/programming" className={cn(styles.showMoreButton)}>
-          More programming projects <span aria-hidden="true">↗</span>
+          {t.homepage.moreProgramming} <span aria-hidden="true">↗</span>
         </a>
       </div>
     </section>

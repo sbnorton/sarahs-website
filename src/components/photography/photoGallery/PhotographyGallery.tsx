@@ -4,6 +4,7 @@ import { photoTags } from '../../../data/photoTags';
 import styles from './PhotographyGallery.module.css';
 import Lightbox from '../lightbox/Lightbox';
 import ColorControls, { type ColorArrangement } from '../colorControls/ColorControls';
+import { useLanguage } from '../../../i18n/language';
 
 import { apiUrl } from '../../../lib/api';
 import { MAX_COLORS, collectionPalette, fillColumns, sortByColor } from '../../../lib/colorSort';
@@ -20,6 +21,7 @@ const MOSAIC_TILE = 150;
 const MOSAIC_GAP = 6;
 
 const CATEGORIES = ['All', ...photoTags] as const;
+type Category = (typeof CATEGORIES)[number];
 const COLOR_ARRANGEMENTS: ColorArrangement[] = ['spectrum', 'match', 'gradient'];
 // Green to blue: a gradient that finds plenty of photos in this collection.
 const DEFAULT_GRADIENT: [string, string] = ['#3f8f4a', '#2f6fb0'];
@@ -117,7 +119,7 @@ interface Props {
 export default function PhotographyGallery({ images }: Props) {
   const [galleryImages, setGalleryImages] = useState(images);
   const [isLoading, setIsLoading] = useState(true);
-  const [activeTag, setActiveTag] = useState<string>('All');
+  const [activeTag, setActiveTag] = useState<Category>('All');
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [colorState, setColorState] = useState<ColorState>({
     arrangement: 'natural',
@@ -125,6 +127,7 @@ export default function PhotographyGallery({ images }: Props) {
     gradient: DEFAULT_GRADIENT,
   });
   const { arrangement, matchColors, gradient } = colorState;
+  const { t } = useLanguage();
 
   // Restore a shared color view (e.g. a link to a green -> blue gradient).
   useEffect(() => setColorState(readColorState()), []);
@@ -195,7 +198,7 @@ export default function PhotographyGallery({ images }: Props) {
   const visibleImages = colorResult.items;
 
   const close = useCallback(() => setSelectedIndex(null), []);
-  const changeTag = (tag: string) => {
+  const changeTag = (tag: Category) => {
     setActiveTag(tag);
     setSelectedIndex(null);
   };
@@ -222,7 +225,7 @@ export default function PhotographyGallery({ images }: Props) {
       <div className={styles.filterBar}>
         <div className={styles.subjectGroup}>
           <p className={styles.eyebrow} id="subject-label">
-            Subject
+            {t.gallery.subject}
           </p>
           <nav className={styles.categories} aria-labelledby="subject-label">
             {CATEGORIES.map((category) => (
@@ -233,7 +236,7 @@ export default function PhotographyGallery({ images }: Props) {
                 aria-pressed={activeTag === category}
                 onClick={() => changeTag(category)}
               >
-                {category}
+                {t.gallery.tags[category]}
               </button>
             ))}
           </nav>
@@ -263,25 +266,23 @@ export default function PhotographyGallery({ images }: Props) {
 
       {isLoading && (
         <p className={styles.loading} role="status">
-          Loading photos…
+          {t.gallery.loading}
         </p>
       )}
 
       {!isLoading && visibleImages.length === 0 && (
         <div className={styles.empty} role="status">
           <p className={styles.emptyTitle}>
-            {isColorView
-              ? 'Too bad, there are no photos with these colors.'
-              : 'Too bad, there are no photos in this category yet.'}
+            {isColorView ? t.gallery.noColorMatches : t.gallery.noCategoryMatches}
           </p>
           <p>
             {!isColorView
-              ? 'Try another category.'
+              ? t.gallery.tryCategory
               : arrangement === 'gradient'
-                ? 'Try moving the start or end color, or swap them around.'
+                ? t.gallery.tryGradient
                 : activeTag !== 'All'
-                  ? `Try removing a color, or choose "All" instead of ${activeTag}.`
-                  : 'Try removing a color or picking a different one.'}
+                  ? t.gallery.tryAll(t.gallery.tags[activeTag])
+                  : t.gallery.tryColor}
           </p>
         </div>
       )}
@@ -301,13 +302,19 @@ export default function PhotographyGallery({ images }: Props) {
                     <MosaicTile
                       key={image.id}
                       image={image}
+                      label={t.gallery.view(image.alt)}
                       onOpen={() => setSelectedIndex(index)}
                     />
                   ))}
                 </div>
               ))
             : visibleImages.map((image, index) => (
-                <MosaicTile key={image.id} image={image} onOpen={() => setSelectedIndex(index)} />
+                <MosaicTile
+                  key={image.id}
+                  image={image}
+                  label={t.gallery.view(image.alt)}
+                  onOpen={() => setSelectedIndex(index)}
+                />
               ))}
         </div>
       ) : (
@@ -320,7 +327,7 @@ export default function PhotographyGallery({ images }: Props) {
                   type="button"
                   className={styles.imageButton}
                   onClick={() => setSelectedIndex(index)}
-                  aria-label={`View ${image.alt}`}
+                  aria-label={t.gallery.view(image.alt)}
                 >
                   <img
                     src={imageUrl(image.key, 800)}
@@ -356,9 +363,17 @@ export default function PhotographyGallery({ images }: Props) {
   );
 }
 
-function MosaicTile({ image, onOpen }: { image: GalleryImage; onOpen: () => void }) {
+function MosaicTile({
+  image,
+  label,
+  onOpen,
+}: {
+  image: GalleryImage;
+  label: string;
+  onOpen: () => void;
+}) {
   return (
-    <button type="button" className={styles.tile} onClick={onOpen} aria-label={`View ${image.alt}`}>
+    <button type="button" className={styles.tile} onClick={onOpen} aria-label={label}>
       <img
         src={imageUrl(image.key, 400)}
         width={400}

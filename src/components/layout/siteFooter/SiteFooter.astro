@@ -1,5 +1,6 @@
 ---
 import styles from "./SiteFooter.module.css";
+import T from "../../../i18n/T.astro";
 ---
 
 <footer class={styles.footer}>
@@ -12,9 +13,9 @@ import styles from "./SiteFooter.module.css";
       </div>
     </div>
     <p class={styles.copyright}>
-      <em> Some Sarah-production.</em>
+      <em><T get={(t) => t.footer.tagline} /></em>
       <br />
-      © All rights reserved. 2026
+      <T get={(t) => t.footer.rights} />
     </p>
   </div>
 </footer>

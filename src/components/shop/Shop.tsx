@@ -3,12 +3,13 @@ import { apiUrl } from '../../lib/api';
 import ContactForm from '../contact/ContactForm';
 import { SHOP_SECTIONS, formatPrice, type ShopItem } from './shopTypes';
 import styles from './Shop.module.css';
+import { useLanguage } from '../../i18n/language';
 
 type ShopState =
   | { kind: 'loading' }
   | { kind: 'locked' }
   | { kind: 'open'; items: ShopItem[] }
-  | { kind: 'error'; message: string };
+  | { kind: 'error' };
 
 // The session cookie is HttpOnly, so it is sent with `credentials: 'include'` and never readable here.
 const requestOptions: RequestInit = { credentials: 'include' };
@@ -16,7 +17,7 @@ const requestOptions: RequestInit = { credentials: 'include' };
 async function fetchItems(): Promise<ShopState> {
   const response = await fetch(apiUrl('/shop'), requestOptions);
   if (response.status === 401) return { kind: 'locked' };
-  if (!response.ok) return { kind: 'error', message: 'The shop could not be loaded right now.' };
+  if (!response.ok) return { kind: 'error' };
   const body = (await response.json()) as { items: ShopItem[] };
   return { kind: 'open', items: body.items };
 }
@@ -26,11 +27,12 @@ export default function Shop() {
   const [password, setPassword] = useState('');
   const [formError, setFormError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const { t } = useLanguage();
 
   useEffect(() => {
     fetchItems()
       .then(setState)
-      .catch(() => setState({ kind: 'error', message: 'The shop could not be loaded right now.' }));
+      .catch(() => setState({ kind: 'error' }));
   }, []);
 
   const unlock = async (event: SubmitEvent<HTMLFormElement>) => {
@@ -45,15 +47,15 @@ export default function Shop() {
         body: JSON.stringify({ password }),
       });
       if (response.status === 429) {
-        setFormError('Too many attempts. Please wait a minute and try again.');
+        setFormError(t.shop.tooManyAttempts);
       } else if (!response.ok) {
-        setFormError('That password is not right.');
+        setFormError(t.shop.wrongPassword);
       } else {
         setPassword('');
         setState(await fetchItems());
       }
     } catch {
-      setFormError('Something went wrong. Please try again.');
+      setFormError(t.shop.somethingWentWrong);
     } finally {
       setIsSubmitting(false);
     }
@@ -64,15 +66,15 @@ export default function Shop() {
     setState({ kind: 'locked' });
   };
 
-  if (state.kind === 'loading') return <p role="status">Loading…</p>;
-  if (state.kind === 'error') return <p role="alert">{state.message}</p>;
+  if (state.kind === 'loading') return <p role="status">{t.shop.loading}</p>;
+  if (state.kind === 'error') return <p role="alert">{t.shop.loadFailed}</p>;
 
   if (state.kind === 'locked') {
     return (
       <div className={styles.gate}>
         <form onSubmit={unlock}>
-          <p>This page is for clients. If I have given you a password, enter it below.</p>
-          <label htmlFor="shop-password">Password</label>
+          <p>{t.shop.gateIntro}</p>
+          <label htmlFor="shop-password">{t.shop.password}</label>
           <div className={styles.gateRow}>
             <input
               id="shop-password"
@@ -83,7 +85,7 @@ export default function Shop() {
               onChange={(event) => setPassword(event.target.value)}
             />
             <button type="submit" disabled={isSubmitting || !password}>
-              {isSubmitting ? 'Checking…' : 'Open'}
+              {isSubmitting ? t.shop.checking : t.shop.open}
             </button>
           </div>
           <p className={styles.formError} aria-live="polite">
@@ -91,7 +93,7 @@ export default function Shop() {
           </p>
         </form>
         <div className={styles.noPassword}>
-          <p className={styles.muted}>No password? Ask me for one.</p>
+          <p className={styles.muted}>{t.shop.noPassword}</p>
           <ContactForm />
         </div>
       </div>
@@ -100,9 +102,7 @@ export default function Shop() {
 
   return (
     <div className={styles.shop}>
-      {state.items.length === 0 && (
-        <p>The price list is being updated. Get in touch and I will send you a quote.</p>
-      )}
+      {state.items.length === 0 && <p>{t.shop.empty}</p>}
       {SHOP_SECTIONS.map((section) => {
         const items = state.items.filter((item) => item.section === section.id);
         if (items.length === 0) return null;
@@ -112,8 +112,8 @@ export default function Shop() {
             className={styles.section}
             aria-labelledby={`shop-${section.id}`}
           >
-            <h2 id={`shop-${section.id}`}>{section.title}</h2>
-            <p className={styles.muted}>{section.intro}</p>
+            <h2 id={`shop-${section.id}`}>{t.shop.sections[section.id].title}</h2>
+            <p className={styles.muted}>{t.shop.sections[section.id].intro}</p>
             <ul className={styles.items}>
               {items.map((item) => (
                 <li key={item.id} className={styles.item}>
@@ -123,7 +123,7 @@ export default function Shop() {
                   </div>
                   <p className={styles.price}>
                     {item.priceNote && <span className={styles.priceNote}>{item.priceNote}</span>}
-                    {formatPrice(item.priceNok)}
+                    {item.priceNok === null ? t.shop.priceOnRequest : formatPrice(item.priceNok)}
                   </p>
                 </li>
               ))}
@@ -132,15 +132,12 @@ export default function Shop() {
         );
       })}
       <section className={styles.cta}>
-        <h2>Interested?</h2>
-        <p>
-          There is no checkout on this site. Send me a message about what you would like, and I will
-          get back to you with details and payment.
-        </p>
+        <h2>{t.shop.interested}</h2>
+        <p>{t.shop.noCheckout}</p>
         <ContactForm />
       </section>
       <button className={styles.lock} type="button" onClick={lock}>
-        Lock this page on this device
+        {t.shop.lock}
       </button>
     </div>
   );

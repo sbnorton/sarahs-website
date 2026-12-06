@@ -2,13 +2,14 @@
 import SiteLayout from "../../layouts/Layout.astro";
 import ContactForm from "../../components/contact/ContactForm";
 import styles from "./page.module.css";
+import T from "../../i18n/T.astro";
 ---
 
-<SiteLayout title="Contact"
-  ><article class={styles.textPage}>
-    <p class={styles.eyebrow}>Contact</p><h1 class={styles.title}>
-      Let's make something memorable.
-     </h1><p>Have a project or question? Send me a message.</p>
-     <ContactForm client:load />
-  </article></SiteLayout
->
+<SiteLayout title={(t) => t.titles.contact}>
+  <article class={styles.textPage}>
+    <p class={styles.eyebrow}><T get={(t) => t.contactPage.eyebrow} /></p>
+    <h1 class={styles.title}><T get={(t) => t.contactPage.title} /></h1>
+    <p><T get={(t) => t.contactPage.lead} /></p>
+    <ContactForm client:load />
+  </article>
+</SiteLayout>

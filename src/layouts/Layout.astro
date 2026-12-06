@@ -1,6 +1,9 @@
 ---
+import type { Dictionary } from "../i18n/translations";
+
 interface Props {
-  title: string;
+  /** A fixed title, or one picked from the translations so it follows the language toggle. */
+  title: string | ((t: Dictionary) => string);
   description?: string;
   showNav?: boolean;
   /** Keep the page out of search engines (shop, admin). */
@@ -9,11 +12,14 @@ interface Props {
 
 import { ClientRouter } from "astro:transitions";
 import "../styles/global.css";
+import { dictionaries } from "../i18n/translations";
 import TopNav from "../components/layout/topNav/TopNav";
 import AdminBar from "../components/layout/adminBar/AdminBar";
 import SiteFooter from "../components/layout/siteFooter/SiteFooter.astro";
 
 const { title, description, showNav = true, noindex = false } = Astro.props;
+const titleIn = (language: keyof typeof dictionaries) =>
+  typeof title === "string" ? title : title(dictionaries[language]);
 ---
 
 <!doctype html>
@@ -28,7 +34,11 @@ const { title, description, showNav = true, noindex = false } = Astro.props;
     {description && <meta name="description" content={description} />}
     {noindex && <meta name="robots" content="noindex, nofollow" />}
 
-    <title>{title}</title>
+    <title
+      data-en={titleIn("en")}
+      data-nb={titleIn("nb")}
+      data-ja={titleIn("ja")}>{titleIn("en")}</title
+    >
 
     <ClientRouter />
 
@@ -40,9 +50,36 @@ const { title, description, showNav = true, noindex = false } = Astro.props;
           savedTheme === "dark" ? "dark" : "light";
       };
 
-      applyTheme();
+      // Keep in sync with src/i18n/language.ts and LANGUAGES in src/i18n/translations.ts.
+      const languages = ["en", "nb", "ja"];
 
-      document.addEventListener("astro:after-swap", applyTheme);
+      // First visit: use the first of the browser's languages that the site has.
+      const browserLanguage = () => {
+        for (const tag of navigator.languages ?? [navigator.language]) {
+          const base = tag.toLowerCase().split("-")[0];
+          if (base === "no" || base === "nb" || base === "nn") return "nb";
+          if (languages.includes(base)) return base;
+        }
+        return "en";
+      };
+
+      const applyLanguage = () => {
+        const saved = localStorage.getItem("language");
+        const language = languages.includes(saved) ? saved : browserLanguage();
+
+        document.documentElement.lang = language;
+
+        const title = document.querySelector("title")?.dataset[language];
+        if (title) document.title = title;
+      };
+
+      applyTheme();
+      applyLanguage();
+
+      document.addEventListener("astro:after-swap", () => {
+        applyTheme();
+        applyLanguage();
+      });
     </script>
   </head>
 

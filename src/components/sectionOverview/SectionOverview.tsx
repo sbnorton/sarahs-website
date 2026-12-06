@@ -7,9 +7,11 @@ import {
 } from '../../data/programmingProjects';
 import styles from './SectionOverview.module.css';
 import { cn } from '../portfolioStyles';
+import { useLanguage } from '../../i18n/language';
 
 export default function SectionOverview() {
   const [activeSection, setActiveSection] = useState<SectionId>('welcome');
+  const { t } = useLanguage();
 
   useEffect(() => {
     let frame = 0;
@@ -40,18 +42,19 @@ export default function SectionOverview() {
   }, []);
 
   return (
-    <nav className={cn(styles.sectionOverview)} aria-label="Page sections">
+    <nav className={cn(styles.sectionOverview)} aria-label={t.homepage.pageSections}>
       {sections.map((section, index) => {
         const isActive = section.id === activeSection;
+        const label = t.homepage.sections[section.id];
         return (
           <button
             className={cn(styles.overviewItem, isActive && styles.isActive)}
             key={section.id}
             onClick={() => scrollToSection(section.id)}
             aria-current={isActive ? 'location' : undefined}
-            aria-label={`Go to ${section.label}`}
+            aria-label={t.homepage.goTo(label)}
           >
-            <span className={cn(styles.overviewLabel)}>- {section.label}</span>
+            <span className={cn(styles.overviewLabel)}>- {label}</span>
             <span className={cn(styles.overviewNumber)}>0{index + 1}</span>
             <img alt="" aria-hidden="true" src={`${assetPathPrefix}/svg/9d52b.svg`} />
           </button>

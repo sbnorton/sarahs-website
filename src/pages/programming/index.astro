@@ -3,42 +3,46 @@ import SiteLayout from "../../layouts/Layout.astro";
 import ProjectDetails from "../../components/ui/ProjectDetails";
 import { projects } from "../../data/programmingProjects";
 import styles from "./page.module.css";
+import T from "../../i18n/T.astro";
+import type { Dictionary } from "../../i18n/translations";
 
-const skillGroups = [
+const skillGroups: {
+  name: (t: Dictionary) => string;
+  items: string[];
+}[] = [
   {
-    name: "Frontend",
+    name: (t) => t.programmingPage.skillGroups.frontend,
     items: ["TypeScript", "React", "Astro", "CSS"],
   },
   {
-    name: "Backend & Databases",
+    name: (t) => t.programmingPage.skillGroups.backend,
     items: ["Python", "Java", "Node.js", "PostgreSQL", "SQL"],
   },
   {
-    name: "DevOps & Cloud",
+    name: (t) => t.programmingPage.skillGroups.devops,
     items: ["Docker", "Cloudflare", "Git"],
   },
   {
-    name: "Design & UI",
+    name: (t) => t.programmingPage.skillGroups.design,
     items: ["Figma", "Adobe Illustrator", "Adobe InDesign"],
   },
 ];
 ---
 
 <SiteLayout
-  title="Programming | Sarah Norton"
+  title={(t) => t.titles.programming}
   description="Selected software projects and coding work by Sarah Norton."
 >
   <section class={styles.programmingPage}>
     <header class={styles.pageHeader}>
       <div class={styles.headerInner}>
         <div>
-          <p class="eyebrow">Programming</p>
-          <h1 class={styles.typewriter}>Projects</h1>
+          <p class="eyebrow"><T get={(t) => t.programmingPage.eyebrow} /></p>
+          <h1 class={styles.typewriter}><T get={(t) => t.programmingPage.title} /></h1>
         </div>
 
         <p class="headerDescription">
-          School projects, side projects, and current work in progress. Mostly
-          built during school hours, some late nights and weekends.
+          <T get={(t) => t.programmingPage.lead} />
         </p>
       </div>
     </header>
@@ -52,13 +56,13 @@ const skillGroups = [
       <!-- Skills -->
       <section class={styles.skillsSection}>
         <div class={styles.skillsInner}>
-          <p class={styles.eyebrow}>Skills &amp; Stacks</p>
+          <p class={styles.eyebrow}><T get={(t) => t.programmingPage.skills} /></p>
 
           <div class={styles.skillGrid}>
             {
               skillGroups.map((group) => (
                 <div>
-                  <h2>{group.name}</h2>
+                  <h2><T get={group.name} /></h2>
 
                   <ul>
                     {group.items.map((item) => (

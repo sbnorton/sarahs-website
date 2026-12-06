@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react';
 import type { GalleryImage } from '../../../data/images';
 import styles from './Lightbox.module.css';
+import { useLanguage } from '../../../i18n/language';
 
 import { imageUrl, imageSrcSet, FULL_WIDTHS } from '../../../lib/images';
 
@@ -14,6 +15,7 @@ interface Props {
 export default function Lightbox({ images, index, onClose, onNavigate }: Props) {
   const image = images[index];
   const [zoomed, setZoomed] = useState(false);
+  const { t } = useLanguage();
   const [zoomOrigin, setZoomOrigin] = useState('50% 50%');
 
   useEffect(() => {
@@ -70,7 +72,7 @@ export default function Lightbox({ images, index, onClose, onNavigate }: Props) 
           type="button"
           className={styles.close}
           onClick={onClose}
-          aria-label="Close image viewer"
+          aria-label={t.gallery.closeViewer}
         >
           ×
         </button>
@@ -80,7 +82,7 @@ export default function Lightbox({ images, index, onClose, onNavigate }: Props) 
             image.width >= image.height ? styles.landscape : styles.portrait
           } ${zoomed ? styles.zoomed : ''}`}
           onClick={toggleZoom}
-          aria-label={zoomed ? 'Zoom out' : 'Zoom in'}
+          aria-label={zoomed ? t.gallery.zoomOut : t.gallery.zoomIn}
         >
           <img
             src={imageUrl(image.key, 1800)}

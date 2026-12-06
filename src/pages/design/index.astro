@@ -2,20 +2,21 @@
 import Layout from "../../layouts/Layout.astro";
 import { designProjects } from "../../data/design";
 import styles from "./page.module.css";
+import T from "../../i18n/T.astro";
 ---
 
 <Layout
-  title="Design & UX | Sarah Norton"
+  title={(t) => t.titles.design}
   description="Selected graphic design and user experience work by Sarah Norton."
 >
   <main class={styles.designPage}>
     <header class={styles.pageHeader}>
-      <p class="eyebrow">Visual Work</p>
-      <h1 class="title">Design &amp; UX</h1>
+      <p class="eyebrow"><T get={(t) => t.designPage.eyebrow} /></p>
+      <h1 class="title"><T get={(t) => t.designPage.title} /></h1>
       <!-- <p class={styles.lead}>
 				I am definitely not a graphical designer on a daily basis, but I do some projects for fun occassionally! Feel free to have a look:)
 			</p> -->
-      <p class={styles.lead}>coming soon ... placeholders in the meantime!</p>
+      <p class={styles.lead}><T get={(t) => t.designPage.lead} /></p>
     </header>
 
     <ul class={styles.designList} aria-label="Design projects">
@@ -57,6 +58,6 @@ import styles from "./page.module.css";
       }
     </ul>
 
-    <p class={styles.footnote}>More work available on request.</p>
+    <p class={styles.footnote}><T get={(t) => t.designPage.footnote} /></p>
   </main>
 </Layout>
