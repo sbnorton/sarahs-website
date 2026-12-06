@@ -42,6 +42,14 @@ export default function Shop() {
       .catch(() => setState({ kind: 'error' }));
   }, []);
 
+  // Lets the contact page hide its own "send me a message" once the prices (and their contact
+  // button) are shown.
+  const isOpen = state.kind === 'open';
+  useEffect(() => {
+    document.body.toggleAttribute('data-prices-unlocked', isOpen);
+    return () => document.body.removeAttribute('data-prices-unlocked');
+  }, [isOpen]);
+
   const unlock = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     setIsSubmitting(true);
@@ -99,10 +107,8 @@ export default function Shop() {
             {formError}
           </p>
         </form>
-        <div className={styles.noPassword}>
-          <p className={styles.muted}>{t.shop.noPassword}</p>
-          <ContactForm />
-        </div>
+        {/* The contact button is right above the prices on the contact page. */}
+        <p className={styles.muted}>{t.shop.noPassword}</p>
       </div>
     );
   }
@@ -114,7 +120,7 @@ export default function Shop() {
       {/* Weddings first, then shoots, prints/posters and anything else. */}
       {hasWeddings && (
         <section className={styles.section} aria-labelledby="shop-weddings">
-          <h2 id="shop-weddings">{t.shop.weddings}</h2>
+          <h3 id="shop-weddings">{t.shop.weddings}</h3>
           <PricingTable pricing={state.weddingPricing!} />
         </section>
       )}
@@ -124,13 +130,13 @@ export default function Shop() {
         if (items.length === 0) return null;
         return (
           <section key={section} className={styles.section} aria-labelledby={`shop-${section}`}>
-            <h2 id={`shop-${section}`}>{t.shop.sections[section].title}</h2>
+            <h3 id={`shop-${section}`}>{t.shop.sections[section].title}</h3>
             <p className={styles.muted}>{t.shop.sections[section].intro}</p>
             <ul className={styles.items}>
               {items.map((item) => (
                 <li key={item.id} className={styles.item}>
                   <div>
-                    <h3>{localized(item.title, language)}</h3>
+                    <h4>{localized(item.title, language)}</h4>
                     {item.description && <p>{localized(item.description, language)}</p>}
                   </div>
                   <p className={styles.price}>
@@ -148,7 +154,7 @@ export default function Shop() {
         );
       })}
       <section className={styles.cta}>
-        <h2>{t.shop.interested}</h2>
+        <h3>{t.shop.interested}</h3>
         <p>{t.shop.noCheckout}</p>
         <ContactForm />
       </section>

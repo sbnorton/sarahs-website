@@ -6,11 +6,10 @@
 export const SHOP_SECTIONS = ['shoots', 'prints', 'other'] as const;
 export type ShopSection = (typeof SHOP_SECTIONS)[number];
 
-/** Text in English, and optionally Norwegian (bokmål) and Japanese. Missing ones show the English. */
+/** Text in English, and optionally Norwegian (bokmål). Without Norwegian, the English is shown. */
 export interface LocalizedText {
 	en: string;
 	nb?: string;
-	ja?: string;
 }
 
 export interface ShopItem {

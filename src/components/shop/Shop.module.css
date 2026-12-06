@@ -47,12 +47,6 @@
   color: var(--accent);
 }
 
-.noPassword {
-  margin-top: 2rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--border);
-}
-
 .muted {
   color: var(--muted);
 }
@@ -71,8 +65,8 @@
   border-top: 1px solid var(--border);
 }
 
-.section h2,
-.cta h2 {
+.section h3,
+.cta h3 {
   margin: 0;
   font-family: 'Poppins:Bold', sans-serif;
   font-size: clamp(1.5rem, 3vw, 2rem);
@@ -98,7 +92,7 @@
   border-bottom: 1px solid var(--border);
 }
 
-.item h3 {
+.item h4 {
   margin: 0;
   font-family: 'Poppins:SemiBold', sans-serif;
   font-size: 1.05rem;
@@ -130,8 +124,9 @@
 .cta {
   margin: 1rem 0 2rem;
   padding: 2rem;
+  border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--paper);
 }
 
 .cta p {

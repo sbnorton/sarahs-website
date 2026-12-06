@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { assetPathPrefix } from '../../../data/programmingProjects';
 import { useLanguage } from '../../../i18n/language';
@@ -10,6 +10,8 @@ export default function TopNav() {
   const [isDarkMode, setIsDarkMode] = useState(false);
   const [activePath, setActivePath] = useState('/');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isWorkOpen, setIsWorkOpen] = useState(false);
+  const workRef = useRef<HTMLDivElement>(null);
   const isHomepage = activePath === '/';
   const { t } = useLanguage();
 
@@ -30,6 +32,7 @@ export default function TopNav() {
     const updateNavigation = () => {
       setActivePath(getNormalizedPath(window.location.pathname));
       setIsMenuOpen(false);
+      setIsWorkOpen(false);
 
       setIsDarkMode(document.documentElement.dataset.theme === 'dark');
     };
@@ -65,6 +68,26 @@ export default function TopNav() {
     };
   }, [isMenuOpen]);
 
+  // The desktop Work dropdown closes on Escape or a click outside it.
+  useEffect(() => {
+    if (!isWorkOpen) return;
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (!workRef.current?.contains(event.target as Node)) setIsWorkOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsWorkOpen(false);
+    };
+
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [isWorkOpen]);
+
   const toggleDarkMode = () => {
     const nextTheme = document.documentElement.dataset.theme !== 'dark';
 
@@ -77,14 +100,27 @@ export default function TopNav() {
 
   const logo = isHomepage || isDarkMode ? 'sarahslogo-white.svg' : 'sarahslogo-black.svg';
 
-  const links = [
-    { href: '/', label: t.nav.home },
-    { href: '/programming', label: t.nav.programming },
-    { href: '/photography', label: t.nav.photography },
-    { href: '/design', label: t.nav.design },
-    { href: '/about', label: t.nav.about },
-    { href: '/contact', label: t.nav.contact },
+  const workLinks = [
+    { href: '/programming', label: t.homepage.sections.programming },
+    { href: '/photography', label: t.homepage.sections.photography },
+    { href: '/design', label: t.homepage.sections.design },
   ];
+  const isWorkActive = activePath === '/work' || workLinks.some((link) => activePath === link.href);
+
+  const closeMenus = () => {
+    setIsMenuOpen(false);
+    setIsWorkOpen(false);
+  };
+
+  const navLink = (href: string, label: string, className?: string) => (
+    <a
+      className={cn(className, activePath === getNormalizedPath(href) && styles.active)}
+      href={href}
+      onClick={closeMenus}
+    >
+      {label}
+    </a>
+  );
 
   return (
     <header className={cn(styles.siteHeader, isHomepage && styles.overHero)}>
@@ -125,20 +161,39 @@ export default function TopNav() {
         className={cn(styles.topNav, isMenuOpen && styles.menuOpen)}
         aria-label={t.nav.mainNavigation}
       >
-        {links.map((link) => {
-          const isActive = activePath === getNormalizedPath(link.href);
+        {navLink('/', t.nav.home)}
 
-          return (
-            <a
-              key={link.href}
-              className={cn(isActive && styles.active)}
-              href={link.href}
-              onClick={() => setIsMenuOpen(false)}
-            >
-              {link.label}
-            </a>
-          );
-        })}
+        {/* Desktop: a button that opens a dropdown. Phone menu: a link to /work with the pages below. */}
+        <div className={cn(styles.workGroup)} ref={workRef}>
+          <a
+            className={cn(styles.workLink, isWorkActive && styles.active)}
+            href="/work"
+            onClick={closeMenus}
+          >
+            {t.nav.work}
+          </a>
+          <button
+            type="button"
+            className={cn(styles.workToggle, isWorkActive && styles.active)}
+            aria-expanded={isWorkOpen}
+            aria-controls="work-menu"
+            onClick={() => setIsWorkOpen((open) => !open)}
+          >
+            {t.nav.work}
+            <span className={cn(styles.chevron)} aria-hidden="true" />
+          </button>
+          <ul id="work-menu" className={cn(styles.workMenu, isWorkOpen && styles.workMenuOpen)}>
+            {workLinks.map((link) => (
+              <li key={link.href}>{navLink(link.href, link.label)}</li>
+            ))}
+            <li className={cn(styles.workOverview)}>
+              {navLink('/work', `${t.nav.workOverview} →`)}
+            </li>
+          </ul>
+        </div>
+
+        {navLink('/about', t.nav.about)}
+        {navLink('/contact', t.nav.contact)}
       </nav>
 
       <div className={cn(styles.headerControls)}>

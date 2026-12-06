@@ -1,6 +1,7 @@
 ---
 import SiteLayout from "../../layouts/Layout.astro";
 import ContactForm from "../../components/contact/ContactForm";
+import Shop from "../../components/shop/Shop";
 import styles from "./page.module.css";
 import T from "../../i18n/T.astro";
 ---
@@ -9,7 +10,20 @@ import T from "../../i18n/T.astro";
   <article class={styles.textPage}>
     <p class={styles.eyebrow}><T get={(t) => t.contactPage.eyebrow} /></p>
     <h1 class={styles.title}><T get={(t) => t.contactPage.title} /></h1>
-    <p><T get={(t) => t.contactPage.lead} /></p>
-    <ContactForm client:load />
+    <!-- Hidden once the prices are unlocked: they end with their own contact button. -->
+    <div class={styles.reachOut}>
+      <p><T get={(t) => t.contactPage.lead} /></p>
+      <ContactForm client:load />
+    </div>
+
+    <!-- Client prices: a password first, then the packages and price list (see components/shop). -->
+    <section id="prices" class={styles.prices} aria-labelledby="prices-title">
+      <p class={styles.eyebrow}><T get={(t) => t.shopPage.eyebrow} /></p>
+      <h2 id="prices-title" class={styles.pricesTitle}>
+        <T get={(t) => t.shopPage.title} />
+      </h2>
+      <p><T get={(t) => t.shopPage.lead} /></p>
+      <Shop client:only="react" />
+    </section>
   </article>
 </SiteLayout>

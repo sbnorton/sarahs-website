@@ -58,7 +58,7 @@
 
   white-space: nowrap;
 
-  /* Letters in the heading, and its width once typed: "Projects" / "Prosjekter" / "プロジェクト". */
+  /* Letters in the heading, and its width once typed: "Projects" / "Prosjekter". */
   --letters: 8;
   --typed-width: 8ch;
 
@@ -70,12 +70,6 @@
 :global(html[lang='nb']) .typewriter {
   --letters: 10;
   --typed-width: 10ch;
-}
-
-/* Japanese characters are a full em wide. */
-:global(html[lang='ja']) .typewriter {
-  --letters: 6;
-  --typed-width: 6.1em;
 }
 
 /* reveal the heading one character at a time */

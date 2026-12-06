@@ -229,31 +229,6 @@ const COLOR_NAMES = {
       pink: 'rosa',
     },
   },
-  ja: {
-    dark: '濃い',
-    pale: '淡い',
-    names: {
-      white: '白',
-      'light grey': '薄い灰色',
-      grey: '灰色',
-      charcoal: 'チャコールグレー',
-      black: '黒',
-      red: '赤',
-      'burnt orange': '焦げたオレンジ',
-      orange: 'オレンジ',
-      brown: '茶色',
-      sand: '砂色',
-      olive: 'オリーブ',
-      yellow: '黄色',
-      green: '緑',
-      teal: '青緑',
-      'sky blue': '空色',
-      navy: '紺色',
-      blue: '青',
-      purple: '紫',
-      pink: 'ピンク',
-    },
-  },
 } satisfies Record<string, { dark: string; pale: string; names: Record<string, string> }>;
 
 /** A plain name for a color, used to label swatches for screen readers and tooltips. */

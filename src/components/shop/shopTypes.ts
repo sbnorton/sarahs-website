@@ -5,7 +5,7 @@ import type { Language } from '../../i18n/translations';
 export const SHOP_SECTIONS = ['shoots', 'prints', 'other'] as const;
 export type ShopSection = (typeof SHOP_SECTIONS)[number];
 
-/** Text in English, and optionally Norwegian and Japanese. */
+/** Text in English, and optionally Norwegian. */
 export type LocalizedText = { en: string } & Partial<Record<Language, string>>;
 
 export interface ShopItem {
@@ -34,19 +34,21 @@ export function formatPrice(priceNok: number): string {
 }
 
 // Mirrors api/src/weddingPricing.ts, where the packages are edited.
+export type BilingualText = Record<Language, string>;
+
 export interface PricingPackage {
   id: string;
-  title: string;
-  features: string[];
+  title: BilingualText;
+  features: BilingualText[];
   /** Starting price in whole Norwegian kroner. */
   priceFromNok: number;
   /** Small text shown under the price. */
-  priceNote?: string;
+  priceNote?: BilingualText;
 }
 
 export interface WeddingPricing {
   packages: PricingPackage[];
-  addons: string[];
+  addons: BilingualText[];
 }
 
 const NBSP = '\u00a0';

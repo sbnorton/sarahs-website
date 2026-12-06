@@ -1,0 +1,87 @@
+---
+import SiteLayout from "../../layouts/Layout.astro";
+import T from "../../i18n/T.astro";
+import type { Dictionary } from "../../i18n/translations";
+import { galleryImages } from "../../data/images";
+import { imageSrcSet, imageUrl, THUMB_WIDTHS } from "../../lib/images";
+import styles from "./page.module.css";
+
+const photo = galleryImages[1] ?? galleryImages[0];
+
+const cards: {
+  href: string;
+  title: (t: Dictionary) => string;
+  text: (t: Dictionary) => string;
+}[] = [
+  {
+    href: "/programming",
+    title: (t) => t.homepage.sections.programming,
+    text: (t) => t.workPage.programming,
+  },
+  {
+    href: "/photography",
+    title: (t) => t.homepage.sections.photography,
+    text: (t) => t.workPage.photography,
+  },
+  {
+    href: "/design",
+    title: (t) => t.homepage.sections.design,
+    text: (t) => t.workPage.design,
+  },
+];
+---
+
+<SiteLayout
+  title={(t) => t.titles.work}
+  description="Programming, photography and design work by Sarah Norton."
+>
+  <section class={styles.workPage}>
+    <header class={styles.pageHeader}>
+      <p class="eyebrow"><T get={(t) => t.workPage.eyebrow} /></p>
+      <h1 class="title"><T get={(t) => t.workPage.title} /></h1>
+      <p class="subtitle"><T get={(t) => t.workPage.lead} /></p>
+    </header>
+
+    <ul class={styles.cards}>
+      {
+        cards.map((card, index) => (
+          <li>
+            <a class={styles.card} href={card.href}>
+              <div class={styles.media} aria-hidden="true">
+                {card.href === "/programming" && (
+                  <img src="/assets/images/thisWebsite.png" alt="" loading="lazy" />
+                )}
+                {card.href === "/photography" && photo && (
+                  <img
+                    src={imageUrl(photo.key, 800)}
+                    srcset={imageSrcSet(photo.key, THUMB_WIDTHS)}
+                    sizes="(max-width: 900px) 100vw, 33vw"
+                    alt=""
+                    loading="lazy"
+                  />
+                )}
+                {card.href === "/design" && (
+                  <div class={styles.designTiles}>
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+                )}
+              </div>
+              <div class={styles.body}>
+                <span class={styles.number}>0{index + 1}</span>
+                <h2 class={styles.cardTitle}>
+                  <T get={card.title} />
+                </h2>
+                <p class={styles.cardText}>
+                  <T get={card.text} />
+                </p>
+                <span class={styles.arrow} aria-hidden="true">↗</span>
+              </div>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</SiteLayout>
