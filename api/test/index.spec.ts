@@ -420,7 +420,10 @@ describe('Photography API', () => {
 			const ids = WEDDING_PRICING.packages.map((pkg) => pkg.id);
 			expect(new Set(ids).size).toBe(ids.length);
 			for (const pkg of WEDDING_PRICING.packages) {
-				expect(pkg.title.trim()).not.toBe('');
+				for (const text of [pkg.title, ...pkg.features, ...(pkg.priceNote ? [pkg.priceNote] : [])]) {
+					expect(text.nb.trim(), `${pkg.id}: missing Norwegian text`).not.toBe('');
+					expect(text.en.trim(), `${pkg.id}: missing English text`).not.toBe('');
+				}
 				expect(Number.isInteger(pkg.priceFromNok) && pkg.priceFromNok >= 0, `${pkg.id}: price must be whole kroner`).toBe(true);
 			}
 		});

@@ -63,6 +63,89 @@
   text-underline-offset: clamp(4px, 0.3vw, 6px);
 }
 
+/* ---------- Work dropdown ---------- */
+
+.workGroup {
+  position: relative;
+}
+
+/* The link is for the phone menu; desktop uses the button. */
+.workLink {
+  display: none;
+}
+
+.workToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0;
+  color: inherit;
+  transition: opacity 180ms ease;
+}
+
+.workToggle:hover {
+  opacity: 0.65;
+}
+
+.workToggle.active {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: clamp(4px, 0.3vw, 6px);
+}
+
+.chevron {
+  width: 0.4em;
+  height: 0.4em;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-25%) rotate(45deg);
+  transition: transform 180ms ease;
+}
+
+.workToggle[aria-expanded='true'] .chevron {
+  transform: translateY(20%) rotate(-135deg);
+}
+
+.workMenu {
+  position: absolute;
+  z-index: 6;
+  top: calc(100% + 0.9rem);
+  left: 50%;
+  display: none;
+  min-width: 12rem;
+  margin: 0;
+  padding: 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--paper);
+  box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 14%);
+  color: var(--ink);
+  list-style: none;
+  transform: translateX(-50%);
+}
+
+.workMenuOpen {
+  display: block;
+}
+
+.workMenu a {
+  display: block;
+  padding: 0.55rem 0.75rem;
+  border-radius: calc(var(--radius) - 2px);
+  white-space: nowrap;
+}
+
+.workMenu a:hover {
+  background: var(--surface);
+  opacity: 1;
+}
+
+.workOverview {
+  margin-top: 0.25rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--border);
+}
+
 .headerControls {
   display: flex;
   align-items: center;
@@ -127,8 +210,23 @@
   white-space: nowrap;
 }
 
-.languageMenu button:hover {
+.languageMenu button:hover:not(:disabled) {
   background: var(--surface);
+}
+
+/* A language that isn't ready yet. */
+.languageMenu button:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.languageMenu button:disabled .flag {
+  opacity: 0.5;
+}
+
+.comingSoon {
+  display: block;
+  font-size: 0.75em;
 }
 
 .languageMenu button[aria-current='true'] {
@@ -210,6 +308,44 @@
   .topNav a {
     width: 100%;
     padding: 0.35rem 0;
+  }
+
+  /* Phone menu: Work is a link to /work, with its pages listed underneath. */
+  .workGroup {
+    width: 100%;
+  }
+
+  .workToggle,
+  .workOverview {
+    display: none;
+  }
+
+  .workLink {
+    display: block;
+  }
+
+  .workMenu {
+    position: static;
+    display: block;
+    min-width: 0;
+    margin-top: 0.5rem;
+    padding: 0 0 0 1rem;
+    border: 0;
+    border-left: 1px solid var(--border);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    transform: none;
+  }
+
+  .workMenu a {
+    padding: 0.4rem 0;
+    font-size: 0.95em;
+  }
+
+  .workMenu a:hover {
+    background: none;
+    opacity: 0.65;
   }
 
   .menuToggle {

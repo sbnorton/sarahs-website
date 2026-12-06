@@ -1,0 +1,167 @@
+.workPage {
+  width: min(calc(100% - 64px), 1120px);
+  margin: 0 auto;
+  padding: 4rem 4.1% 6rem;
+  color: var(--ink);
+}
+
+.pageHeader {
+  max-width: 62rem;
+  padding-bottom: 3rem;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--paper);
+  color: inherit;
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease;
+}
+
+.card:hover,
+.card:focus-visible {
+  border-color: var(--ink);
+  transform: translateY(-3px);
+}
+
+.media {
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 400ms ease;
+}
+
+.card:hover .media img {
+  transform: scale(1.03);
+}
+
+/* Grey blocks, like the design section on the homepage. */
+.designTiles {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 0.5rem;
+  height: 100%;
+  padding: 0.75rem;
+  box-sizing: border-box;
+}
+
+.designTiles span {
+  border-radius: calc(var(--radius) - 2px);
+  background: #d9d9d9;
+}
+
+.designTiles span:nth-child(1) {
+  grid-row: span 2;
+  background: #afafaf;
+}
+
+.designTiles span:nth-child(3) {
+  background: #8d8d8d;
+}
+
+:global(html[data-theme='dark']) .designTiles span {
+  background: #475457;
+}
+
+:global(html[data-theme='dark']) .designTiles span:nth-child(1) {
+  background: #7f8989;
+}
+
+:global(html[data-theme='dark']) .designTiles span:nth-child(3) {
+  background: #aeb5b5;
+}
+
+.body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding: 1.25rem 1.5rem 1.5rem;
+}
+
+.number {
+  color: var(--muted);
+  font-family: 'Poppins:SemiBold', sans-serif;
+  font-size: 0.8rem;
+  letter-spacing: 0.16em;
+}
+
+.cardTitle {
+  margin: 0.35rem 0 0;
+  font-family: 'Poppins:Bold', sans-serif;
+  font-size: clamp(1.35rem, 1.5vw + 0.8rem, 1.75rem);
+  line-height: 1.2;
+}
+
+.cardText {
+  margin: 0.5rem 0 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.arrow {
+  position: absolute;
+  top: 1.1rem;
+  right: 1.25rem;
+  font-size: 1.25rem;
+  transition: transform 180ms ease;
+}
+
+.card:hover .arrow {
+  transform: translate(3px, -3px);
+}
+
+@media (max-width: 900px) {
+  .cards {
+    grid-template-columns: 1fr;
+  }
+
+  .media {
+    aspect-ratio: 16 / 9;
+  }
+}
+
+@media (max-width: 600px) {
+  .workPage {
+    width: calc(100% - 32px);
+    padding: 3rem 24px 4rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .workPage {
+    width: calc(100% - 20px);
+    padding: 46px 18px 3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .media img,
+  .arrow {
+    transition: none;
+  }
+}

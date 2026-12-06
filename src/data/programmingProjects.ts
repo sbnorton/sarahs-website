@@ -108,17 +108,6 @@ export const projects: Project[] = [
           'Jobber nå med publisering og videre forbedringer (f.eks. lagring av bilder i AWS).',
         ],
       },
-      ja: {
-        title: '個人ウェブサイト',
-        subtitle: '写真と情報科学のポートフォリオ',
-        description:
-          'まさに今ご覧いただいているサイトです😄！プログラミングのプロジェクトと写真作品を紹介するポートフォリオサイトです。',
-        details: [
-          '自分のポートフォリオサイトを、デザインから開発まで手がけてみたいと思いました。',
-          '写真、プログラミングのプロジェクト、デザイン作品を紹介することが目的です。',
-          '現在、公開とさらなる改善（例：画像を AWS に保存する）に取り組んでいます。',
-        ],
-      },
     },
   },
 
@@ -155,18 +144,6 @@ export const projects: Project[] = [
           'Jobbet med React og TypeScript i frontend.',
           'Java og SQL i backend.',
           'Samarbeidet med designere og andre utviklere gjennom hele prosjektet.',
-        ],
-      },
-      ja: {
-        title: 'ノルウェー税務局 サマーインターン',
-        subtitle: 'フルスタック開発者 · 2025年夏',
-        description:
-          '2025年の夏、ノルウェー税務局（Skatteetaten）でフルスタック開発者として働きました。',
-        details: [
-          '債権回収ポータルの機能を開発しました。',
-          'フロントエンドでは React と TypeScript を使用しました。',
-          'バックエンドでは Java と SQL を使用しました。',
-          'プロジェクトを通じて、デザイナーやほかの開発者と協力しました。',
         ],
       },
     },
@@ -207,17 +184,6 @@ export const projects: Project[] = [
           'Implementerte backend-funksjonalitet i Java.',
         ],
       },
-      ja: {
-        title: 'Icebreaker | TDT4140',
-        subtitle: 'ソフトウェア工学 · 大学のプロジェクト',
-        description: '「TDT4140 ソフトウェア工学」の授業で行ったチームプロジェクトです。',
-        details: [
-          '「TDT4140 ソフトウェア工学」の授業の一環として開発しました。',
-          '学生の開発チームの一員として、協力して取り組みました。',
-          'React と Tailwind でウェブアプリケーションを構築しました。',
-          'Java でバックエンドの機能を実装しました。',
-        ],
-      },
     },
   },
 
@@ -256,17 +222,6 @@ export const projects: Project[] = [
           'Laget en interaktiv 3D-visualisering av jorden.',
           'Implementerte grafikk og interaksjon med C++ og C.',
           'Utforsket sanntidsrendering og hvordan shadere fungerer.',
-        ],
-      },
-      ja: {
-        title: 'CodeTrotter | TDT4195',
-        subtitle: 'グラフィックスと可視化 · 大学のプロジェクト',
-        description: '地球の自転を可視化し、昼と夜の移り変わりを含めて、地表を自由に探索できます。',
-        details: [
-          '「TDT4195 グラフィックスと可視化」の授業の一環として開発しました。',
-          '地球のインタラクティブな 3D 可視化を作成しました。',
-          'C++ と C でグラフィックスとインタラクションを実装しました。',
-          'リアルタイムレンダリングとシェーダーの仕組みを学びました。',
         ],
       },
     },

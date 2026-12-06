@@ -1,25 +1,24 @@
 /**
- * Every piece of interface text on the public site, in English, Norwegian (bokmål) and Japanese.
- * `en` defines the shape; the others must match it, so a missing translation is a type error.
+ * Every piece of interface text on the public site, in English and Norwegian (bokmål).
+ * `en` defines the shape; `nb` must match it, so a missing translation is a type error.
  */
 
 const en = {
   titles: {
     home: 'Homepage | Sarah Norton',
+    work: 'Work | Sarah Norton',
     about: 'About | Sarah Norton',
     contact: 'Contact | Sarah Norton',
     design: 'Design & UX | Sarah Norton',
     photography: 'Photography | Sarah Norton',
     programming: 'Programming | Sarah Norton',
-    shop: 'Prices | Sarah Norton',
     notFound: 'Page not found | Sarah Norton',
   },
 
   nav: {
     home: 'HOMEPAGE',
-    programming: 'PROGRAMMING',
-    photography: 'PHOTOGRAPHY',
-    design: 'DESIGN',
+    work: 'WORK',
+    workOverview: 'Overview',
     about: 'ABOUT',
     contact: 'CONTACT',
     mainNavigation: 'Main navigation',
@@ -27,6 +26,7 @@ const en = {
     closeMenu: 'Close navigation menu',
     toggleDarkMode: 'Toggle dark mode',
     chooseLanguage: 'Choose language',
+    comingSoon: 'Still working on it',
   },
 
   footer: {
@@ -71,6 +71,16 @@ const en = {
     bio3: 'Feel free to reach out if you have any questions!',
     notRelated: 'And no: I am not related to Graham Norton.',
     findMe: 'Find me on',
+  },
+
+  workPage: {
+    eyebrow: 'Portfolio',
+    title: 'Work',
+    lead: 'Code, photographs and design. Pick a place to start.',
+    programming: 'School projects, side projects and work in progress.',
+    photography: 'Landscapes, people and the small moments in between.',
+    design: 'Graphic design and interface work.',
+    open: 'Open',
   },
 
   contactPage: {
@@ -236,6 +246,7 @@ const en = {
     lock: 'Lock this page on this device',
     priceOnRequest: 'Price on request',
     weddings: 'Weddings',
+    addons: 'Add-ons',
     sections: {
       shoots: { title: 'Shoots & packages', intro: 'Portraits, events and other photo sessions.' },
       prints: {
@@ -255,20 +266,19 @@ export type Dictionary = typeof en;
 const nb: Dictionary = {
   titles: {
     home: 'Hjem | Sarah Norton',
+    work: 'Arbeid | Sarah Norton',
     about: 'Om meg | Sarah Norton',
     contact: 'Kontakt | Sarah Norton',
     design: 'Design og UX | Sarah Norton',
     photography: 'Fotografi | Sarah Norton',
     programming: 'Programmering | Sarah Norton',
-    shop: 'Priser | Sarah Norton',
     notFound: 'Fant ikke siden | Sarah Norton',
   },
 
   nav: {
     home: 'HJEM',
-    programming: 'PROGRAMMERING',
-    photography: 'FOTOGRAFI',
-    design: 'DESIGN',
+    work: 'ARBEID',
+    workOverview: 'Oversikt',
     about: 'OM MEG',
     contact: 'KONTAKT',
     mainNavigation: 'Hovedmeny',
@@ -276,6 +286,7 @@ const nb: Dictionary = {
     closeMenu: 'Lukk menyen',
     toggleDarkMode: 'Slå mørk modus av eller på',
     chooseLanguage: 'Velg språk',
+    comingSoon: 'Jobber fortsatt med den',
   },
 
   footer: {
@@ -320,6 +331,16 @@ const nb: Dictionary = {
     bio3: 'Ta gjerne kontakt hvis du har spørsmål!',
     notRelated: 'Og nei: Jeg er ikke i slekt med Graham Norton.',
     findMe: 'Finn meg på',
+  },
+
+  workPage: {
+    eyebrow: 'Portefølje',
+    title: 'Arbeid',
+    lead: 'Kode, fotografier og design. Velg hvor du vil begynne.',
+    programming: 'Skoleprosjekter, sideprosjekter og ting jeg jobber med nå.',
+    photography: 'Landskap, mennesker og de små øyeblikkene innimellom.',
+    design: 'Grafisk design og grensesnitt.',
+    open: 'Åpne',
   },
 
   contactPage: {
@@ -479,7 +500,7 @@ const nb: Dictionary = {
     password: 'Passord',
     checking: 'Sjekker …',
     open: 'Åpne',
-    noPassword: 'Har du ikke passord? Spør meg om et.',
+    noPassword: 'Har du ikke passord? Send meg en melding, så får du tilgang!',
     empty: 'Prislisten oppdateres. Ta kontakt, så sender jeg deg et pristilbud.',
     interested: 'Interessert?',
     noCheckout:
@@ -487,6 +508,7 @@ const nb: Dictionary = {
     lock: 'Lås siden på denne enheten',
     priceOnRequest: 'Pris på forespørsel',
     weddings: 'Bryllup',
+    addons: 'Tillegg',
     sections: {
       shoots: {
         title: 'Fotografering og pakker',
@@ -504,259 +526,15 @@ const nb: Dictionary = {
   },
 };
 
-const ja: Dictionary = {
-  titles: {
-    home: 'ホーム | Sarah Norton',
-    about: 'プロフィール | Sarah Norton',
-    contact: 'お問い合わせ | Sarah Norton',
-    design: 'デザイン & UX | Sarah Norton',
-    photography: '写真 | Sarah Norton',
-    programming: 'プログラミング | Sarah Norton',
-    shop: '料金 | Sarah Norton',
-    notFound: 'ページが見つかりません | Sarah Norton',
-  },
-
-  nav: {
-    home: 'ホーム',
-    programming: 'プログラミング',
-    photography: '写真',
-    design: 'デザイン',
-    about: 'プロフィール',
-    contact: 'お問い合わせ',
-    mainNavigation: 'メインナビゲーション',
-    openMenu: 'メニューを開く',
-    closeMenu: 'メニューを閉じる',
-    toggleDarkMode: 'ダークモードの切り替え',
-    chooseLanguage: '言語を選択',
-  },
-
-  footer: {
-    tagline: 'Sarah プロダクション。',
-    rights: '© 無断転載を禁じます。2026',
-  },
-
-  homepage: {
-    pageSections: 'ページのセクション',
-    goTo: (section) => `${section}へ移動`,
-    sections: {
-      welcome: 'ようこそ',
-      programming: 'プログラミング',
-      photography: '写真',
-      design: 'デザイン & UX',
-    },
-    heroTitle: 'ポートフォリオへようこそ',
-    heroImageAlt: '上空から見たカヤック',
-    programmingEyebrow: '01 - プログラミング',
-    programmingCopy:
-      'NTNU で情報科学を学ぶ学生として、たくさんの面白いプロジェクトに取り組んできました。その一部をご紹介します：',
-    moreProgramming: 'その他のプログラミングプロジェクト',
-    photographyEyebrow: '02 - 写真',
-    photographyCopy:
-      'ふだんはパソコンの前にいることが多いですが、写真を撮るのも大好きです。風景、結婚式、ポートレート、旅行写真など、なんでも撮ります！親父ギャグ好きのカメラマンが必要なときは、ぜひご連絡ください。作品の一部はこちらからご覧いただけます：',
-    visitGallery: 'ギャラリーを見る',
-    designEyebrow: '03 - デザイン & UX',
-    designCopy: 'TODO!!',
-    designPreviews: 'デザインプロジェクトのプレビュー',
-    moreDesign: 'ほかの-いろいろな-デザインプロジェクトを-見るには-ここを-クリック-ボタン:))',
-    returnToTop: 'トップに戻る',
-  },
-
-  about: {
-    eyebrow: 'プロフィール',
-    subtitle: 'ノルウェーを拠点とする開発者・写真家。',
-    hello: 'こんにちは！',
-    name: 'Sarah です！ ',
-    intro: 'このウェブサイトをつくった私について、もう少しご紹介します:)。',
-    bio1: '現在、NTNU（ノルウェー科学技術大学）で情報科学の修士課程の最終学年に在籍しています。高校ではメディアとコミュニケーションを専攻しました。プログラミングから写真まで、何かを創ることが大好きです。',
-    bio2: 'モバイル開発やビジュアルコンピューティングから、ブランディング、インターフェース、写真まで、幅広いプロジェクトに取り組んでいます。',
-    bio3: 'ご質問があれば、お気軽にご連絡ください！',
-    notRelated: 'ちなみに、グレアム・ノートンとは親戚ではありません。',
-    findMe: 'こちらにもいます',
-  },
-
-  contactPage: {
-    eyebrow: 'お問い合わせ',
-    title: '心に残るものを、一緒につくりましょう。',
-    lead: 'プロジェクトのご相談やご質問はありますか？お気軽にメッセージをお送りください。',
-  },
-
-  designPage: {
-    eyebrow: 'ビジュアルワーク',
-    title: 'デザイン & UX',
-    lead: '近日公開 … それまでは仮の内容です！',
-    footnote: 'その他の作品はご要望に応じてお見せします。',
-  },
-
-  photographyPage: {
-    eyebrow: '作品セレクション',
-    title: '写真',
-    subtitle: '風景、人々、そしてその場所を忘れられないものにする小さな瞬間。',
-  },
-
-  programmingPage: {
-    eyebrow: 'プログラミング',
-    title: 'プロジェクト',
-    lead: '学校の課題、個人プロジェクト、そして現在進行中のもの。ほとんどは授業の時間に、ときには夜更かしや週末に作りました。',
-    skills: 'スキル & 技術スタック',
-    skillGroups: {
-      frontend: 'フロントエンド',
-      backend: 'バックエンド & データベース',
-      devops: 'DevOps & クラウド',
-      design: 'デザイン & UI',
-    },
-  },
-
-  shopPage: {
-    eyebrow: 'お客様向け',
-    title: '料金とサービス',
-    lead: '写真撮影、プリント、その他のクリエイティブな仕事。料金はすべてノルウェー・クローネ（NOK）です。',
-  },
-
-  notFound: {
-    title: 'おっと、ここには何もありません。',
-    home: 'ホームに戻る',
-  },
-
-  projects: {
-    filterLabel: '技術でプロジェクトを絞り込む',
-    all: 'すべて',
-    labels: {
-      university: '大学',
-      archived: 'アーカイブ',
-      active: 'アクティブ',
-      inDevelopment: '開発中',
-      personal: '個人',
-      si: 'サマーインターン',
-    },
-    close: 'プロジェクトの詳細を閉じる',
-    screenshot: (title, number) => `${title} のスクリーンショット ${number}`,
-    media: (title) => `${title} のメディア`,
-    demoVideo: (title) => `${title} のデモ動画`,
-    previous: '前へ',
-    next: '次へ',
-    noMedia: 'メディアはありません',
-    description: '概要',
-    details: '詳細',
-    technologies: '使用技術',
-    repository: 'リポジトリ',
-    viewOnGitHub: 'GitHub で見る ↗',
-  },
-
-  gallery: {
-    subject: '被写体',
-    tags: {
-      All: 'すべて',
-      Landscape: '風景',
-      City: '街',
-      Animals: '動物',
-      Events: 'イベント',
-      Portraits: 'ポートレート',
-    },
-    loading: '写真を読み込み中…',
-    noColorMatches: '残念ながら、この色の写真はありません。',
-    noCategoryMatches: '残念ながら、このカテゴリーの写真はまだありません。',
-    tryCategory: '別のカテゴリーを試してみてください。',
-    tryGradient: '開始色や終了色を動かすか、入れ替えてみてください。',
-    tryAll: (tag) => `色を減らすか、「${tag}」の代わりに「すべて」を選んでみてください。`,
-    tryColor: '色を減らすか、別の色を選んでみてください。',
-    view: (alt) => `${alt} を表示`,
-    closeViewer: '画像ビューアを閉じる',
-    zoomIn: '拡大',
-    zoomOut: '縮小',
-  },
-
-  color: {
-    modes: {
-      natural: { label: 'すべての色', description: '元の並び順のまま表示します。' },
-      spectrum: { label: 'スペクトル', description: 'すべての写真をひとつの色の物語として。' },
-      match: { label: '色で探す', description: '選んだ色を含む写真。' },
-      gradient: { label: 'グラデーション', description: 'ある色から別の色へ。' },
-    },
-    label: '色',
-    beta: 'ベータ',
-    betaTitle: '色による並べ替えはまだ開発中のため、結果が完璧でない場合があります。',
-    betaNote: '色による並べ替えはまだ開発中のため、意外な結果になることもあります。',
-    options: '色のオプション',
-    spectrumHint: 'コレクション全体が暖色から寒色へと移り変わり、最後はグレーや夜空で終わります。',
-    yourColors: '選んだ色',
-    count: (count, max) => `${count} / ${max}`,
-    remove: (name) => `${name}を削除`,
-    add: (name) => `${name}を追加`,
-    pickAny: '好きな色を選ぶ',
-    addColor: '色を追加',
-    matchHintEmpty: '＋ をクリックして好きな色を選ぶか、写真の色から選んでください。',
-    matchHint: '選んだ色をすべて含む写真が先に表示されます。',
-    clearAll: 'すべてクリア',
-    fromPhotos: '写真の色から',
-    start: '開始',
-    end: '終了',
-    startColor: (name) => `グラデーションの開始色：${name}`,
-    endColor: (name) => `グラデーションの終了色：${name}`,
-    gradientHint: (from, to) => `${from}から${to}へ。色を変えると写真も並び替わります。`,
-    swap: '入れ替え',
-  },
-
-  contactForm: {
-    trigger: 'お問い合わせ',
-    title: 'お問い合わせ',
-    close: 'お問い合わせフォームを閉じる',
-    intro: 'プロジェクトやご質問について、少し教えてください。',
-    name: 'お名前',
-    email: 'メールアドレス',
-    message: 'メッセージ',
-    send: '送信する',
-    sending: '送信中…',
-    required: '必須項目をすべて入力してください。',
-    invalidEmail: '有効なメールアドレスを入力してください。',
-    tooLong: (max) => `メッセージは${max}文字以内で入力してください。`,
-    notConfigured: 'お問い合わせフォームはまだ設定されていません。',
-    spamLoadFailed: 'スパム対策を読み込めませんでした。しばらくしてからもう一度お試しください。',
-    spamCheck: 'スパム対策の確認を完了してください。',
-    failed: 'メッセージを送信できませんでした。',
-    failedRetry: 'メッセージを送信できませんでした。もう一度お試しください。',
-    sent: 'ありがとうございます！メッセージを送信しました。',
-  },
-
-  shop: {
-    loading: '読み込み中…',
-    loadFailed: '現在、料金表を読み込めません。',
-    tooManyAttempts: '試行回数が多すぎます。1分ほど待ってからもう一度お試しください。',
-    wrongPassword: 'パスワードが正しくありません。',
-    somethingWentWrong: '問題が発生しました。もう一度お試しください。',
-    gateIntro: 'このページはお客様専用です。パスワードをお持ちの方は、下に入力してください。',
-    password: 'パスワード',
-    checking: '確認中…',
-    open: '開く',
-    noPassword: 'パスワードをお持ちでない方は、お問い合わせください。',
-    empty: '料金表は現在更新中です。ご連絡いただければお見積もりをお送りします。',
-    interested: 'ご興味がありますか？',
-    noCheckout:
-      'このサイトには決済機能はありません。ご希望の内容をメッセージでお送りいただければ、詳細とお支払い方法をご連絡します。',
-    lock: 'このデバイスでこのページをロックする',
-    priceOnRequest: '要見積もり',
-    weddings: 'ウェディング',
-    sections: {
-      shoots: { title: '撮影 & パッケージ', intro: 'ポートレート、イベント、その他の撮影。' },
-      prints: {
-        title: 'プリント',
-        intro: 'ギャラリーの写真をプリントします。ご希望の写真をお知らせください。',
-      },
-      other: {
-        title: 'その他のご依頼',
-        intro:
-          'グラフィック制作、ドローン撮影、その他のプロジェクト。お考えの内容をお聞かせください。',
-      },
-    },
-  },
-};
-
 /** The site's languages, in menu order, with the code and name shown in the language picker. */
 export const LANGUAGES = [
   { id: 'en', code: 'EN', name: 'English' },
   { id: 'nb', code: 'NO', name: 'Norsk' },
-  { id: 'ja', code: '日本語', name: '日本語' },
 ] as const;
 
 export type Language = (typeof LANGUAGES)[number]['id'];
 
-export const dictionaries: Record<Language, Dictionary> = { en, nb, ja };
+export const dictionaries: Record<Language, Dictionary> = { en, nb };
+
+/** Shown in the language picker as not yet available. */
+export const UPCOMING_LANGUAGES = [{ id: 'ja', name: '日本語' }] as const;

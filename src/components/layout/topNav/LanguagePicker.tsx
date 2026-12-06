@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 
 import { setLanguage, useLanguage } from '../../../i18n/language';
-import { LANGUAGES, type Language } from '../../../i18n/translations';
+import { LANGUAGES, UPCOMING_LANGUAGES, type Language } from '../../../i18n/translations';
 import { cn } from '../../portfolioStyles';
 import { JapanFlag, NorwayFlag, UkFlag } from './Flags';
 import styles from './TopNav.module.css';
@@ -9,6 +9,10 @@ import styles from './TopNav.module.css';
 const FLAGS: Record<Language, ComponentType<{ className?: string }>> = {
   en: UkFlag,
   nb: NorwayFlag,
+};
+
+// Flags for languages in UPCOMING_LANGUAGES, shown greyed out in the menu.
+const UPCOMING_FLAGS: Record<(typeof UPCOMING_LANGUAGES)[number]['id'], typeof JapanFlag> = {
   ja: JapanFlag,
 };
 
@@ -72,6 +76,22 @@ export default function LanguagePicker() {
                 >
                   <Flag className={cn(styles.flag)} />
                   {option.name}
+                </button>
+              </li>
+            );
+          })}
+          {UPCOMING_LANGUAGES.map((option) => {
+            const Flag = UPCOMING_FLAGS[option.id];
+            return (
+              <li key={option.id}>
+                <button type="button" lang={option.id} disabled>
+                  <Flag className={cn(styles.flag)} />
+                  <span>
+                    {option.name}
+                    <small className={cn(styles.comingSoon)} lang={language}>
+                      {t.nav.comingSoon}
+                    </small>
+                  </span>
                 </button>
               </li>
             );

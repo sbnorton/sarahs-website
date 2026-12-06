@@ -36,8 +36,7 @@ const titleIn = (language: keyof typeof dictionaries) =>
 
     <title
       data-en={titleIn("en")}
-      data-nb={titleIn("nb")}
-      data-ja={titleIn("ja")}>{titleIn("en")}</title
+      data-nb={titleIn("nb")}>{titleIn("en")}</title
     >
 
     <ClientRouter />
@@ -51,7 +50,7 @@ const titleIn = (language: keyof typeof dictionaries) =>
       };
 
       // Keep in sync with src/i18n/language.ts and LANGUAGES in src/i18n/translations.ts.
-      const languages = ["en", "nb", "ja"];
+      const languages = ["en", "nb"];
 
       // First visit: use the first of the browser's languages that the site has.
       const browserLanguage = () => {
