@@ -31,6 +31,8 @@ export interface Project extends ProjectText {
   screenshots: string[] | null;
   videoUrl: string | null;
   github: string | null;
+  /** A live version to try, shown as a link with `label` as its text. */
+  demo?: { label: string; url: string };
   /** The text in the other languages; the fields above are English. */
   translations: Record<Exclude<Language, 'en'>, ProjectText>;
 }
@@ -106,6 +108,43 @@ export const projects: Project[] = [
           'Jeg ville prøve å designe og utvikle min egen porteføljenettside.',
           'Målet er å vise frem fotografier, programmeringsprosjekter og designarbeid.',
           'Jobber nå med publisering og videre forbedringer (f.eks. lagring av bilder i AWS).',
+        ],
+      },
+    },
+  },
+
+  {
+    slug: 'gym-app',
+    title: 'Gym App: Liftlog',
+    subtitle: 'Logging app for lifting sessions.',
+
+    tags: ['Typescript', 'Vercel', 'Supabase'],
+    labels: ['personal', 'active'],
+
+    description: 'A gym app for tracking progress at the gym.',
+
+    year: '2026',
+
+    details: [
+      'I wanted to see how well I could design and get an app up and running with Claude, and it really did not take more than two full evenings.',
+      'Technology really has come a long way, but I am still trying to be aware of my AI usage ...',
+      'Feel free to try out the demo!',
+    ],
+
+    screenshots: ['/assets/images/liftlogDemo.png'],
+    videoUrl: null,
+    github: null,
+    demo: { label: 'Liftlog', url: 'https://gym-app-flame-rho.vercel.app/demo' },
+
+    translations: {
+      nb: {
+        title: 'Treningsapp: Liftlog',
+        subtitle: 'App for å logge styrkeøkter.',
+        description: 'En treningsapp for å følge med på fremgangen på treningssenteret.',
+        details: [
+          'Jeg ville se hvor godt jeg kunne designe og få opp en app med Claude, og det tok egentlig ikke mer enn to hele kvelder.',
+          'Teknologien har virkelig kommet langt, men jeg prøver fortsatt å være bevisst på hvordan jeg bruker KI ...',
+          'Prøv gjerne demoen!',
         ],
       },
     },

@@ -168,6 +168,15 @@ export default function ProjectModal({ project: original, onClose }: Props) {
               </div>
             </section>
 
+            {project.demo && (
+              <section>
+                <p className={styles.label}>{t.projects.demo}</p>
+                <a href={project.demo.url} target="_blank" rel="noreferrer">
+                  {project.demo.label} ↗
+                </a>
+              </section>
+            )}
+
             {project.github && (
               <section>
                 <p className={styles.label}>{t.projects.repository}</p>

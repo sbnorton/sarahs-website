@@ -149,6 +149,7 @@ const en = {
     technologies: 'Technologies',
     repository: 'Repository',
     viewOnGitHub: 'View on GitHub ↗',
+    demo: 'Demo',
   },
 
   gallery: {
@@ -409,6 +410,7 @@ const nb: Dictionary = {
     technologies: 'Teknologier',
     repository: 'Kode',
     viewOnGitHub: 'Se på GitHub ↗',
+    demo: 'Demo',
   },
 
   gallery: {
